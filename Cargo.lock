@@ -294,7 +294,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "navi-srs-rn"
+name = "navi-srs-uniffi"
 version = "0.1.0"
 dependencies = [
  "navi-srs",

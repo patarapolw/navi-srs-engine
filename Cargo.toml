@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-uniffi = ["dep:uniffi"]          # turned on by rn/
+uniffi = ["dep:uniffi"]          # turned on by uniffi/
 wasm = ["dep:wasm-bindgen"]      # turned on by wasm/
 
 [dependencies]
@@ -13,4 +13,4 @@ uniffi = { version = "=0.31", optional = true }
 wasm-bindgen = { version = "=0.2.130", optional = true }
 
 [workspace]
-members = ["wasm", "rn"]   # the root package is a member automatically
+members = ["wasm", "uniffi"]   # the root package is a member automatically

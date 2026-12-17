@@ -2,11 +2,11 @@
 
 The SRS review engine in Rust, exported from [lingua_srs](https://github.com/patarapolw/lingua_srs) to be reused in React Native and web projects, as well as Flutter, lingua_srs itself.
 
-| Folder  | What it is                                                                                           |
-| ------- | ---------------------------------------------------------------------------------------------------- |
-| `src/`  | The engine. Every function is written here, once.                                                    |
-| `rn/`   | Turns on the `uniffi` feature, for Kotlin bindings (Android). Never edited when functions are added. |
-| `wasm/` | Turns on the `wasm` feature, for JavaScript (WebAssembly). Never edited when functions are added.    |
+| Folder    | What it is                                                                                           |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| `src/`    | The engine. Every function is written here, once.                                                    |
+| `uniffi/` | Turns on the `uniffi` feature, for Kotlin bindings (Android). Never edited when functions are added. |
+| `wasm/`   | Turns on the `wasm` feature, for JavaScript (WebAssembly). Never edited when functions are added.    |
 
 Without features the engine is plain Rust, so Flutter (flutter_rust_bridge) and other Rust code use
 it directly.
@@ -45,14 +45,14 @@ Build the library for each Android ABI, then generate the Kotlin from it. This n
 `cargo install cargo-ndk`, the Rust Android targets and the Android NDK:
 
 ```powershell
-cargo ndk -t arm64-v8a -t x86_64 build -p navi-srs-rn
-cargo run -p navi-srs-rn --bin uniffi-bindgen -- generate `
-  --library target/aarch64-linux-android/debug/libnavi_srs_rn.so `
+cargo ndk -t arm64-v8a -t x86_64 build -p navi-srs-uniffi
+cargo run -p navi-srs-uniffi --bin uniffi-bindgen -- generate `
+  --library target/aarch64-linux-android/debug/libnavi_srs_uniffi.so `
   --language kotlin --out-dir <out>
 ```
 
 The Kotlin has `fun subtract(left: UInt, right: UInt): UInt` in package `uniffi.navi_srs`, and
-loads `libnavi_srs_rn.so` through JNA (5.12.0 or newer). An app copies the `.so` files into its
+loads `libnavi_srs_uniffi.so` through JNA (5.12.0 or newer). An app copies the `.so` files into its
 `jniLibs/` and exposes the functions it needs. In React Native, that is a native module: one line
 per function.
 
