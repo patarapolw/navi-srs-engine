@@ -1,0 +1,15 @@
+[package]
+name = "navi-srs-rn"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+
+[dependencies]
+navi-srs = { path = "..", features = ["uniffi"] }
+uniffi = { version = "=0.31", features = ["cli"] }

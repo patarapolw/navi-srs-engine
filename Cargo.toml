@@ -1,0 +1,16 @@
+[package]
+name = "navi-srs"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+uniffi = ["dep:uniffi"]          # turned on by rn/
+wasm = ["dep:wasm-bindgen"]      # turned on by wasm/
+
+[dependencies]
+uniffi = { version = "=0.31", optional = true }
+# Exact: the wasm-bindgen CLI (navi-wasm/build.ps1) must be the same version.
+wasm-bindgen = { version = "=0.2.130", optional = true }
+
+[workspace]
+members = ["wasm", "rn"]   # the root package is a member automatically
