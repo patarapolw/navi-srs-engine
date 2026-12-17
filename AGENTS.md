@@ -57,7 +57,7 @@ cargo clippy --workspace      # lint
 cargo test --workspace        # tests
 ```
 
-Bindings, as the README describes them in full:
+Bindings, as [docs/adding-a-function.md](docs/adding-a-function.md) describes them in full:
 
 ```powershell
 cargo ndk -t arm64-v8a -t x86_64 build -p navi-srs-uniffi              # Android .so files
