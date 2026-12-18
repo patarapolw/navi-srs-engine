@@ -17,6 +17,7 @@ const HARD_DELAY_MS: i64 = 12 * HOUR_MS;
 ///
 /// Times are UTC epoch milliseconds.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct CardState {
     /// The interval in days that the next review grows from.
@@ -82,8 +83,10 @@ pub struct CardState {
     pub introduced_at: Option<i64>,
 }
 
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 impl CardState {
     /// A card never studied, due at `now_ms`.
+    #[cfg_attr(feature = "wasm", wasm_bindgen(constructor))]
     pub fn new(now_ms: i64) -> Self {
         Self {
             interval: 0,
@@ -98,7 +101,9 @@ impl CardState {
             introduced_at: None,
         }
     }
+}
 
+impl CardState {
     /// Whether the card was rated Again and has not been answered right since:
     /// it is in the 1 h relearning step, waiting for Hard, Good or Easy.
     fn is_relearning(&self) -> bool {
@@ -169,7 +174,11 @@ impl CardState {
         // 2 days.
         2.max(self.good_interval() + 1).max(raw)
     }
+}
 
+#[cfg_attr(feature = "uniffi", uniffi::export)]
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
+impl CardState {
     /// Applies the SM-2 algorithm to the card for `rating` given at `now_ms`,
     /// and returns the reviewed card. The card it is called on is unchanged.
     ///

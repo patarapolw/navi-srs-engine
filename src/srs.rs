@@ -6,6 +6,7 @@ pub use error::*;
 
 /// How well the learner remembered a card, from worst to best.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SrsRating {
     /// Forgot it.
@@ -39,6 +40,7 @@ pub enum SrsRating {
 
 /// Where a card is in its life.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SrsStatus {
     /// Never studied.

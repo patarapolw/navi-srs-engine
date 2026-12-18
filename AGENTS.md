@@ -32,8 +32,8 @@ The root `Cargo.toml` is both the engine package and the workspace.
 
 1. **One definition per function.** A function is written once in `src/`. Binding attributes go
    on it behind features (`#[cfg_attr(feature = "uniffi", uniffi::export)]`,
-   `#[cfg_attr(feature = "wasm", wasm_bindgen)]`). Never copy a function into `uniffi/` or `wasm/`;
-   they stay as they are when functions are added.
+   `#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]`). Never copy a function
+   into `uniffi/` or `wasm/`; they stay as they are when functions are added.
 2. **Pure engine.** No clock, no randomness from the system, no I/O inside the engine. Time comes in
    as UTC epoch milliseconds; randomness comes from a seed. Functions return new state instead of
    changing it in place. Plain data crosses the boundary: no callbacks.
