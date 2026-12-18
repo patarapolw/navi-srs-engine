@@ -5,10 +5,13 @@ edition = "2024"
 
 [lib]
 crate-type = ["cdylib", "staticlib", "lib"]
+test = false        # no unit tests here: the engine's tests live in src/
+doctest = false
 
 [[bin]]
 name = "uniffi-bindgen"
 path = "uniffi-bindgen.rs"
+test = false
 
 [dependencies]
 navi-srs = { path = "..", features = ["uniffi"] }

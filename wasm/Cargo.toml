@@ -5,6 +5,7 @@ edition = "2024"
 
 [lib]
 crate-type = ["cdylib"]      # build a .wasm file, not a Rust library
+test = false        # no unit tests here: the engine's tests live in src/
 
 [dependencies]
 navi-srs = { path = "..", features = ["wasm"] }
