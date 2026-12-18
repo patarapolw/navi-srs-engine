@@ -1,6 +1,6 @@
-# navi-srs
+# navi-srs-engine
 
-The SRS review engine in Rust, exported from [lingua_srs](https://github.com/patarapolw/lingua_srs) to be reused in React Native and web projects, as well as Flutter, lingua_srs itself.
+Navigable SRS review engine in Rust, exported from [lingua_srs](https://github.com/patarapolw/lingua_srs) to be reused in React Native, Tauri, and web projects, as well as Flutter, lingua_srs itself.
 
 | Folder    | What it is                                                                                           |
 | --------- | ---------------------------------------------------------------------------------------------------- |
