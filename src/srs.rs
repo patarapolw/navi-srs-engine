@@ -1,6 +1,8 @@
 mod card_state;
+mod error;
 
 pub use card_state::*;
+pub use error::*;
 
 /// How well the learner remembered a card, from worst to best.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
@@ -20,7 +22,8 @@ pub enum SrsRating {
     Again,
     /// Remembered it with difficulty.
     ///
-    /// Due again in 12 hours, and the card loses some ease.
+    /// Due again in 12 hours, and the card loses some ease. Not offered on a
+    /// New card.
     Hard,
     /// Remembered it.
     ///
@@ -30,7 +33,7 @@ pub enum SrsRating {
     /// Remembered it without effort.
     ///
     /// Due later than Good: 4 days, then 10 days, then about 1.3 times what
-    /// Good would give. The card also gains ease.
+    /// Good would give. The card also gains ease. Not offered on a New card.
     Easy,
 }
 

@@ -1,4 +1,4 @@
-use crate::MIN_EASE_FACTOR;
+use crate::{MIN_EASE_FACTOR, ReviewError};
 
 use super::{DEFAULT_EASE_FACTOR, SrsRating, SrsStatus};
 
@@ -37,8 +37,8 @@ pub struct CardState {
     /// Scheduling:
     /// - An Again on a New card, or on a card still in its relearning step
     ///   (Learning with interval 0), costs no ease and no lapse.
-    /// - `lingua_srs` offers only Again and Good on a New card's first
-    ///   review, and counts Learning cards as recent mistakes.
+    /// - A New card accepts only Again and Good.
+    /// - `lingua_srs` counts Learning cards as recent mistakes.
     ///
     /// Stats: the first review of a New card sets [`Self::introduced_at`].
     pub status: SrsStatus,
@@ -184,7 +184,18 @@ impl CardState {
     /// before ([`SrsStatus::New`]): failing it on first sight is not
     /// forgetting it, so it becomes [`SrsStatus::Learning`], due in 1 hour,
     /// with no lapse and its ease unchanged.
-    pub fn process_review(&self, rating: SrsRating, now_ms: i64) -> CardState {
+    ///
+    /// # Errors
+    ///
+    /// [`ReviewError::RatingNotOffered`] for Hard or Easy on a
+    /// [`SrsStatus::New`] card, which offers only Again and Good.
+    pub fn process_review(&self, rating: SrsRating, now_ms: i64) -> Result<CardState, ReviewError> {
+        // lingua_srs: a card seen for the first time has nothing to judge Hard
+        // or Easy against, so its UI offers only Again and Good.
+        if self.status == SrsStatus::New && matches!(rating, SrsRating::Hard | SrsRating::Easy) {
+            return Err(ReviewError::RatingNotOffered);
+        }
+
         // Anki: failing a card again while relearning costs no more ease.
         // lingua_srs (#344): nor another lapse.
         // lingua_srs (#424): failing a New card is no lapse either.
@@ -198,7 +209,7 @@ impl CardState {
             self.introduced_at
         };
 
-        match rating {
+        Ok(match rating {
             // SM-2 (1990): a failed card starts the repetitions over.
             // Anki: ease −0.2. SM-2 leaves EF unchanged on a failure.
             SrsRating::Again => CardState {
@@ -272,7 +283,7 @@ impl CardState {
                     introduced_at,
                 }
             }
-        }
+        })
     }
 }
 
@@ -299,16 +310,41 @@ mod tests {
         assert_eq!(card.introduced_at, None);
     }
 
-    #[test]
-    fn good_interval_first_review_is_1_day() {
-        let card = CardState::new(NOW_MS);
+    mod first_reviews {
+        use super::*;
 
-        // Process a review in succession without waiting for the time now to
-        // tick.
-        let card = card.process_review(SrsRating::Good, NOW_MS);
+        #[test]
+        fn good_on_first_review_is_1_day() {
+            let card = CardState::new(NOW_MS);
 
-        // SM-2's fixed first interval: the card is due the next day.
-        assert_eq!(card.interval, 1);
+            let card = card.process_review(SrsRating::Good, NOW_MS).unwrap();
+
+            // SM-2's fixed first interval: the card is due the next day.
+            assert_eq!(card.interval, 1);
+        }
+
+        #[test]
+        fn again_on_first_review_is_1_hour() {
+            let card = CardState::new(NOW_MS);
+
+            let card = card.process_review(SrsRating::Again, NOW_MS).unwrap();
+
+            // lingua_srs: a failed card comes back in 1 hour.
+            assert_eq!(card.due_date - NOW_MS, HOUR_MS);
+        }
+
+        #[test]
+        fn first_review_does_not_accept_easy_or_hard() {
+            let card = CardState::new(NOW_MS);
+            assert_eq!(
+                card.process_review(SrsRating::Easy, NOW_MS).unwrap_err(),
+                ReviewError::RatingNotOffered
+            );
+            assert_eq!(
+                card.process_review(SrsRating::Hard, NOW_MS).unwrap_err(),
+                ReviewError::RatingNotOffered
+            );
+        }
     }
 
     #[test]
@@ -317,8 +353,8 @@ mod tests {
 
         // Process a review in succession without waiting for the time now to
         // tick.
-        let card = card.process_review(SrsRating::Good, NOW_MS);
-        let card = card.process_review(SrsRating::Good, NOW_MS);
+        let card = card.process_review(SrsRating::Good, NOW_MS).unwrap();
+        let card = card.process_review(SrsRating::Good, NOW_MS).unwrap();
 
         // SM-2's fixed second interval: 6 days, not a multiple of the first.
         assert_eq!(card.interval, 6);
