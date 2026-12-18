@@ -1,0 +1,14 @@
+name: navi_srs_frb_test
+description: Checks that the flutter_rust_bridge bindings of navi-srs build, export and run.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  # Exactly the version of flutter_rust_bridge_codegen and of the Rust crate
+  # in rust/Cargo.toml: flutter_rust_bridge needs all three to match.
+  flutter_rust_bridge: 2.13.0
+
+dev_dependencies:
+  test: ^1.25.0

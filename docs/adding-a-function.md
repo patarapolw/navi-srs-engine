@@ -67,3 +67,15 @@ app, regenerate the Dart:
 ```powershell
 flutter_rust_bridge_codegen generate
 ```
+
+## 5. Check each binding
+
+[bindings-tests/](../bindings-tests/README.md) has a small project per binding: Kotlin, Dart
+through flutter_rust_bridge, and Node. Each builds the engine, generates its bindings and calls
+them. Add a test for the new function in each, then run them:
+
+```powershell
+cd bindings-tests/kotlin;  ./gradlew test
+cd ../flutter;             ./test.ps1
+cd ../node;                npm test
+```

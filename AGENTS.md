@@ -16,6 +16,7 @@ wasm-bindgen (JavaScript).
 src/       the engine: every exported function is written here, once
 uniffi/    navi-srs-uniffi: turns on the "uniffi" feature; Kotlin bindings, uniffi-bindgen binary
 wasm/      navi-srs-wasm: turns on the "wasm" feature; JavaScript bindings
+bindings-tests/   small projects that call each binding: kotlin/, flutter/, node/
 ```
 
 The root `Cargo.toml` is both the engine package and the workspace.
@@ -65,9 +66,17 @@ cargo run -p navi-srs-uniffi --bin uniffi-bindgen -- generate --library <.so> --
 cargo build -p navi-srs-wasm --target wasm32-unknown-unknown --release  # WebAssembly
 ```
 
+Binding tests, each from its folder in [bindings-tests/](bindings-tests/README.md):
+
+```powershell
+./gradlew test    # bindings-tests/kotlin: uniffi on the JVM
+./test.ps1        # bindings-tests/flutter: flutter_rust_bridge in Dart
+npm test          # bindings-tests/node: wasm-bindgen in Node
+```
+
 Before finishing a change, run `cargo fmt --check`, `cargo clippy --workspace` and
-`cargo test --workspace`. If a change touches a binding, build that binding too, and say which you
-could not build.
+`cargo test --workspace`. If a change touches a binding, run that binding's test too, and say
+which you could not run.
 
 ## Working agreements
 

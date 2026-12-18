@@ -1,0 +1,10 @@
+{
+  "name": "navi-srs-wasm-test",
+  "private": true,
+  "description": "Checks that the wasm-bindgen bindings of navi-srs build, export and run in Node.",
+  "scripts": {
+    "build": "cargo build -p navi-srs-wasm --target wasm32-unknown-unknown --release && wasm-bindgen --target nodejs --out-dir pkg ../../target/wasm32-unknown-unknown/release/navi_srs_wasm.wasm",
+    "pretest": "npm run build",
+    "test": "node --test"
+  }
+}
