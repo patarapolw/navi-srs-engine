@@ -6,8 +6,10 @@ const HOUR_MS: i64 = 60 * 60 * 1000;
 const DAY_MS: i64 = 24 * HOUR_MS;
 
 /// How soon a card rated Again comes back.
+// lingua_srs: 1 hour.
 const AGAIN_DELAY_MS: i64 = HOUR_MS;
 /// How soon a card rated Hard comes back.
+// lingua_srs (#44): 12 hours, whatever the interval.
 const HARD_DELAY_MS: i64 = 12 * HOUR_MS;
 
 /// The scheduling state of one card: everything the engine needs to schedule
@@ -108,10 +110,16 @@ impl CardState {
     /// next review grows from. It is shorter than [`Self::good_interval`]
     /// whenever possible: it can only equal it when Good is 1 day.
     fn hard_interval(&self) -> u32 {
+        // lingua_srs (#44): Hard is shorter than Good whenever possible, and
+        // 1 day only when Good is 1 day.
         let good = self.good_interval();
         if good <= 1 {
             return 1;
         }
+        // Anki: Hard multiplies the interval by 1.2, ignoring ease
+        // (`hard_multiplier: 1.2`).
+        // lingua_srs: at least 1 day, as a card fresh from Again has
+        // interval 0.
         let raw = 1.max((self.interval as f64 * 1.2).round() as u32);
         raw.min(good - 1)
     }
@@ -121,10 +129,20 @@ impl CardState {
     /// an ease below 1.5 rounds back to 1 day on every Good.
     fn good_interval(&self) -> u32 {
         match self.repetitions + 1 {
+            // SM-2 (1990): I(1) = 1, I(2) = 6. The SM-2 text gives no reason
+            // for 6.
+            // Speculation: Wozniak tuned 6 from his own learning data before
+            // SM-2; it is about 1 × 2.5 × 2.5, with 2.5 the starting ease.
             1 => 1,
             2 => 6,
             _ => {
+                // SM-2 (1990): I(n) = I(n-1) × EF.
+                // lingua_srs: rounds to nearest. SM-2 rounds up ("If interval
+                // is a fraction, round it up").
                 let grown = (self.interval as f64 * self.ease_factor).round() as u32;
+                // Anki: at least a day longer than the previous interval.
+                // Without it, a 1 day card with an ease below 1.5 would stay
+                // at 1 day.
                 grown.max(self.interval + 1)
             }
         }
@@ -136,11 +154,19 @@ impl CardState {
     /// `lingua_srs` shows for the two never match.
     fn easy_interval(&self) -> u32 {
         let raw = match self.repetitions + 1 {
+            // Anki: 4 days for the first Easy (`graduating_interval_easy: 4`).
             1 => 4,
+            // lingua_srs: 10 days for the second Easy, no source.
+            // Speculation: the first Easy interval times the starting ease,
+            // 4 × 2.5 = 10, following SM-2's 1 → 6.
             2 => 10,
+            // Anki: an easy bonus of 1.3 on top of ease
+            // (`easy_multiplier: 1.3`).
             _ => (self.interval as f64 * self.ease_factor * 1.3).round() as u32,
         };
 
+        // lingua_srs (#44): Easy is always longer than Good, and at least
+        // 2 days.
         2.max(self.good_interval() + 1).max(raw)
     }
 
@@ -159,6 +185,9 @@ impl CardState {
     /// forgetting it, so it becomes [`SrsStatus::Learning`], due in 1 hour,
     /// with no lapse and its ease unchanged.
     pub fn process_review(&self, rating: SrsRating, now_ms: i64) -> CardState {
+        // Anki: failing a card again while relearning costs no more ease.
+        // lingua_srs (#344): nor another lapse.
+        // lingua_srs (#424): failing a New card is no lapse either.
         let no_lapse = self.is_relearning() || self.status == SrsStatus::New;
 
         let last_reviewed = Some(now_ms);
@@ -170,6 +199,8 @@ impl CardState {
         };
 
         match rating {
+            // SM-2 (1990): a failed card starts the repetitions over.
+            // Anki: ease −0.2. SM-2 leaves EF unchanged on a failure.
             SrsRating::Again => CardState {
                 interval: 0,
                 repetitions: 0,
@@ -190,6 +221,8 @@ impl CardState {
                 last_mistake_date: Some(now_ms),
                 introduced_at,
             },
+            // Anki: ease −0.15. SM-2 gives −0.14 for grade 3 (correct with
+            // serious difficulty).
             SrsRating::Hard => CardState {
                 interval: self.hard_interval(),
                 repetitions: self.repetitions + 1,
@@ -202,6 +235,7 @@ impl CardState {
                 last_mistake_date: self.last_mistake_date,
                 introduced_at,
             },
+            // SM-2 (1990): Good leaves the ease unchanged, as SM-2's grade 4.
             SrsRating::Good => {
                 // Calculate `interval` once, and use it to calculate
                 // `due_date` later.
@@ -219,6 +253,8 @@ impl CardState {
                     introduced_at,
                 }
             }
+            // Anki: ease +0.15, with no upper limit. SM-2 gives +0.1 for
+            // grade 5, also with no upper limit.
             SrsRating::Easy => {
                 // Calculate `interval` once, and use it to calculate
                 // `due_date` later.

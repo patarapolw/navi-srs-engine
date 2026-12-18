@@ -48,7 +48,13 @@ pub enum SrsStatus {
 
 /// The lowest ease factor a card can reach: failing a card never lowers its
 /// ease below this.
+// SM-2 (1990): "If EF is less than 1.3 then let EF be 1.3", as items below
+// it "were repeated annoyingly often".
 pub const MIN_EASE_FACTOR: f64 = 1.3;
 
 /// The ease factor a new card starts with.
+// SM-2 (1990): "With all items associate an E-Factor equal to 2.5". The SM-2
+// text gives no reason.
+// Speculation: a middle value for a card of unknown difficulty, which the
+// grades then move either way.
 pub const DEFAULT_EASE_FACTOR: f64 = 2.5;
