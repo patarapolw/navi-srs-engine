@@ -274,8 +274,6 @@ impl CardState {
             }
         }
     }
-
-    pub fn preview_interval(self) {}
 }
 
 #[cfg(test)]
