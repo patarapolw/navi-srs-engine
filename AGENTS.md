@@ -36,6 +36,8 @@ The root `Cargo.toml` is both the engine package and the workspace.
 - The owner is **learning Rust** through this repository. The owner writes the engine's code.
   Agents explain, point to the docs, suggest the next small step and review. Do not write engine
   code unless the owner asks for a specific piece.
+- Agents may draft doc comments and code comments for the owner to type in; credit them as the
+  Git section says.
 - Explain every Rust change in plain language: what a construct does and why it is used here.
 - The owner develops on Windows (PowerShell). Give commands that work there.
 
@@ -69,7 +71,10 @@ cargo fmt                     # format (VS Code formats on save with rust-analyz
 cargo fmt --check             # check formatting without writing
 cargo clippy --workspace      # lint
 cargo test --workspace        # tests
+cargo +nightly fmt --check -- --config error_on_line_overflow=true,error_on_unformatted=true  # code and comments within 100 columns
 ```
+
+The last check needs the nightly toolchain: rustfmt offers those two options only on nightly.
 
 Bindings, as [docs/adding-a-function.md](docs/adding-a-function.md) describes them in full:
 
@@ -87,8 +92,8 @@ Binding tests, each from its folder in [bindings-tests/](bindings-tests/README.m
 npm test          # bindings-tests/node: wasm-bindgen in Node
 ```
 
-Before finishing a change, run `cargo fmt --check`, `cargo clippy --workspace`,
-`cargo test --workspace`, `cargo build -p navi-srs-uniffi` and
+Before finishing a change, run `cargo fmt --check`, the nightly line-width check above,
+`cargo clippy --workspace`, `cargo test --workspace`, `cargo build -p navi-srs-uniffi` and
 `cargo build -p navi-srs-wasm --target wasm32-unknown-unknown`. If a change touches a binding,
 run that binding's test too, and say which you could not run.
 
@@ -118,3 +123,8 @@ run that binding's test too, and say which you could not run.
 - Commit when a change is done; push only when the owner asks. Amend or squash unpushed commits
   freely; never rewrite pushed ones.
 - Never commit build output (`target/`, generated bindings).
+- Add `Co-Authored-By: Claude …` only when Claude wrote part of the change: new text (claims,
+  rules, examples) or code. Proofreading and mechanical changes (renames, formatting,
+  rewrapping) alone do not count, nor does writing only the commit message.
+- When the owner types in wording Claude suggested, credit it where the body describes that part,
+  e.g. "The doc comments, worded by Claude, …". No separate attribution section.
