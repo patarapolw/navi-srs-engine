@@ -1,8 +1,10 @@
 mod card_state;
 mod error;
+mod fsrs;
 
 pub use card_state::*;
 pub use error::*;
+pub use fsrs::*;
 
 /// How well the learner remembered a card, from worst to best.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
