@@ -7,6 +7,9 @@
 /// Represents the memory state of an item in the FSRS system.
 ///
 /// Adapted from fsrs-rs `src/inference.rs`.
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MemoryState {
     /// The stability of the memory state.
     ///
@@ -16,23 +19,24 @@ pub struct MemoryState {
     pub difficulty: f32,
 }
 
-/// Adapted from fsrs-rs `src/dataset.rs`.
-pub struct FSRSReview {
-    /// 1-4.
-    pub rating: u32,
-    /// The number of days that passed (can be fractional).
-    /// # Warning
-    /// `delta_t` for an item's first (initial) review must be 0.
-    pub delta_t: f32,
-}
-
 /// Represents an error that can occur during FSRS operations.
 ///
 /// Adapted from fsrs-rs `src/error.rs`.
-#[derive(Debug, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FSRSError {
     InvalidInput,
 }
+
+impl std::fmt::Display for FSRSError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FSRSError::InvalidInput => f.write_str("invalid input"),
+        }
+    }
+}
+
+impl std::error::Error for FSRSError {}
 
 // Adapted from fsrs-rs `src/simulation.rs`.
 pub(crate) const S_MIN: f32 = 0.0001;
@@ -40,10 +44,8 @@ pub(crate) const S_MAX: f32 = 36500.0;
 pub(crate) const D_MIN: f32 = 1.0;
 pub(crate) const D_MAX: f32 = 10.0;
 
-/// Adapted from fsrs-rs `src/inference_v6.rs`.
+// Adapted from fsrs-rs `src/inference_v6.rs`.
 pub const FSRS6_DEFAULT_DECAY: f32 = 0.1542;
-
-/// Adapted from fsrs-rs `src/inference_v6.rs`.
 pub static FSRS6_DEFAULT_PARAMETERS: [f32; 21] = [
     0.212,
     1.2931,
@@ -74,22 +76,6 @@ pub static FSRS6_DEFAULT_PARAMETERS: [f32; 21] = [
 pub struct FSRS {}
 
 impl FSRS {
-    #[inline]
-    pub(crate) fn power_forgetting_curve_for_state(&self, t: f32, state: MemoryState) -> f32 {
-        model_v6::power_forgetting_curve_scalar(&FSRS6_DEFAULT_PARAMETERS, t, state.stability)
-    }
-
-    #[inline]
-    pub(crate) fn power_forgetting_curve(&self, t: f32, stability: f32) -> f32 {
-        self.power_forgetting_curve_for_state(
-            t,
-            MemoryState {
-                stability,
-                difficulty: 5.0,
-            },
-        )
-    }
-
     #[inline]
     pub fn next_interval_for_state(&self, state: MemoryState, desired_retention: f32) -> f32 {
         model_v6::next_interval_scalar(
@@ -124,46 +110,6 @@ impl FSRS {
         if rating == 0 { last } else { next }
     }
 
-    pub(crate) fn init_state_from_first_review(&self, review: &FSRSReview) -> MemoryState {
-        if review.rating == 0 {
-            MemoryState {
-                stability: S_MIN,
-                difficulty: D_MIN,
-            }
-        } else {
-            let rating = review.rating.clamp(1, 4);
-            let stability = self.init_stability(rating).clamp(S_MIN, S_MAX);
-            MemoryState {
-                stability,
-                difficulty: self.init_difficulty(rating).clamp(D_MIN, D_MAX),
-            }
-        }
-    }
-
-    pub(crate) fn forward_reviews(
-        &self,
-        reviews: &[FSRSReview],
-        starting_state: Option<MemoryState>,
-    ) -> MemoryState {
-        let (mut state, start_index) = if let Some(state) = starting_state {
-            (state, 0)
-        } else if reviews.is_empty() {
-            (
-                MemoryState {
-                    stability: 0.0,
-                    difficulty: 0.0,
-                },
-                0,
-            )
-        } else {
-            (self.init_state_from_first_review(&reviews[0]), 1)
-        };
-        for (index, review) in reviews.iter().enumerate().skip(start_index) {
-            state = self.step(review.delta_t, review.rating, state, index);
-        }
-        state
-    }
-
     pub(crate) fn memory_state_from_sm2_inner(
         &self,
         ease_factor: f32,
@@ -178,20 +124,6 @@ impl FSRS {
         )
     }
 
-    pub(crate) fn scale_memory_state_to_interval_inner(
-        &self,
-        state: MemoryState,
-        interval: f32,
-        retention: f32,
-    ) -> Result<MemoryState, FSRSError> {
-        model_v6::scale_memory_state_to_interval_scalar(
-            &FSRS6_DEFAULT_PARAMETERS,
-            state,
-            interval,
-            retention,
-        )
-    }
-
     #[inline]
     pub(crate) fn init_stability(&self, rating: u32) -> f32 {
         FSRS6_DEFAULT_PARAMETERS[rating.saturating_sub(1).min(3) as usize]
@@ -200,6 +132,129 @@ impl FSRS {
     #[inline]
     pub(crate) fn init_difficulty(&self, rating: u32) -> f32 {
         model_v6::init_difficulty_scalar(&FSRS6_DEFAULT_PARAMETERS, rating as usize)
+    }
+}
+
+/// The next states of an item after a review.
+///
+/// It contains the states for each user choice after a review.
+///
+/// Adapted from fsrs-rs `src/inference.rs`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NextStates {
+    /// The state of the item after a "again" review.
+    pub again: ItemState,
+    /// The state of the item after a "hard" review.
+    pub hard: ItemState,
+    /// The state of the item after a "good" review.
+    pub good: ItemState,
+    /// The state of the item after an "easy" review.
+    pub easy: ItemState,
+}
+
+/// The state of an item after a review.
+///
+/// It contains the memory state and the interval from after a review.
+///
+/// Adapted from fsrs-rs `src/inference.rs`.
+#[derive(Debug, PartialEq, Clone)]
+pub struct ItemState {
+    /// The memory state of the item after a review.
+    pub memory: MemoryState,
+    /// The interval after a review.
+    pub interval: f32,
+}
+
+// Adapted from fsrs-rs `src/inference.rs`.
+fn validate_state(state: MemoryState) -> Result<MemoryState, FSRSError> {
+    if state.stability.is_finite() && state.difficulty.is_finite() {
+        Ok(state)
+    } else {
+        Err(FSRSError::InvalidInput)
+    }
+}
+
+// The portion with FSRS::next_states.
+//
+// Adapted from fsrs-rs `src/inference.rs`.
+impl FSRS {
+    /// Calculate the next interval for the current memory state, for rescheduling. Stability
+    /// should be provided except when the card is new. Rating is ignored except when card is new.
+    pub fn next_interval(
+        &self,
+        stability: Option<f32>,
+        desired_retention: f32,
+        rating: u32,
+    ) -> f32 {
+        let stability = stability.unwrap_or_else(|| {
+            // get initial stability for new card
+            self.init_stability(rating)
+        });
+        self.next_interval_for_state(
+            MemoryState {
+                stability,
+                difficulty: 5.0,
+            },
+            desired_retention,
+        )
+    }
+
+    /// The intervals and memory states for each answer button.
+    ///
+    /// Returns a [`NextStates`] struct containing the intervals and memory states for each answer
+    /// button.
+    pub fn next_states(
+        &self,
+        current_memory_state: Option<MemoryState>,
+        desired_retention: f32,
+        days_elapsed: u32,
+    ) -> Result<NextStates, FSRSError> {
+        self.next_states_inner(current_memory_state, desired_retention, days_elapsed as f32)
+    }
+
+    /// Like [`Self::next_states`], but accepts fractional elapsed days.
+    pub fn next_states_with_elapsed_days(
+        &self,
+        current_memory_state: Option<MemoryState>,
+        desired_retention: f32,
+        days_elapsed: f32,
+    ) -> Result<NextStates, FSRSError> {
+        self.next_states_inner(current_memory_state, desired_retention, days_elapsed)
+    }
+
+    fn next_states_inner(
+        &self,
+        current_memory_state: Option<MemoryState>,
+        desired_retention: f32,
+        days_elapsed: f32,
+    ) -> Result<NextStates, FSRSError> {
+        let (current_memory_state, nth) = if let Some(state) = current_memory_state {
+            (state, 1)
+        } else {
+            (
+                MemoryState {
+                    stability: 0.0,
+                    difficulty: 0.0,
+                },
+                0,
+            )
+        };
+        let mut next_memory_states = (1..=4).map(|rating| {
+            validate_state(self.step(days_elapsed, rating, current_memory_state, nth))
+        });
+
+        let mut get_next_state = || {
+            let memory = next_memory_states.next().unwrap()?;
+            let interval = self.next_interval_for_state(memory, desired_retention);
+            Ok(ItemState { memory, interval })
+        };
+
+        Ok(NextStates {
+            again: get_next_state()?,
+            hard: get_next_state()?,
+            good: get_next_state()?,
+            easy: get_next_state()?,
+        })
     }
 }
 
@@ -272,36 +327,6 @@ mod model_v6 {
                 difficulty: difficulty.clamp(super::D_MIN, super::D_MAX),
             })
         }
-    }
-
-    /// Stability whose forgetting curve reaches `retention` at `interval`, clamped to the
-    /// model's stability bounds. `difficulty` is kept (clamped).
-    pub(crate) fn scale_memory_state_to_interval_scalar(
-        w: &[f32],
-        shape: MemoryState,
-        interval: f32,
-        retention: f32,
-    ) -> Result<MemoryState, FSRSError> {
-        if !interval.is_finite()
-            || !retention.is_finite()
-            || !(0.0..1.0).contains(&retention)
-            || !shape.difficulty.is_finite()
-            || !shape.stability.is_finite()
-            || shape.stability <= 0.0
-        {
-            return Err(FSRSError::InvalidInput);
-        }
-        let decay = -w[20];
-        let factor = 0.9f32.powf(1.0 / decay) - 1.0;
-        let stability = interval.max(super::S_MIN) * factor / (retention.powf(1.0 / decay) - 1.0);
-        if !stability.is_finite() {
-            return Err(FSRSError::InvalidInput);
-        }
-        let stability = stability.clamp(super::S_MIN, super::S_MAX);
-        Ok(MemoryState {
-            stability,
-            difficulty: shape.difficulty.clamp(super::D_MIN, super::D_MAX),
-        })
     }
 
     pub(crate) fn stability_short_term_scalar(w: &[f32], s: f32, rating: usize) -> f32 {

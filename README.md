@@ -3,7 +3,7 @@
 Navigable SRS review engine in Rust, for React Native, Tauri, web and Flutter apps.
 
 It started from the review engine in [lingua_srs](https://github.com/patarapolw/lingua_srs). It
-keeps the general idea (SM-2 style reviews, new-card limits, queue order), but its code, names
+keeps the general idea (SRS style reviews, new-card limits, queue order), but its code, names
 and behavior may differ.
 
 | Folder    | What it is                                                                                           |

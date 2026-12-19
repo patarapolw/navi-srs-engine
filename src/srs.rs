@@ -1,10 +1,12 @@
 mod card_state;
 mod error;
 mod fsrs;
+mod sm2;
 
 pub use card_state::*;
 pub use error::*;
 pub use fsrs::*;
+pub use sm2::*;
 
 /// How well the learner remembered a card, from worst to best.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
@@ -53,15 +55,6 @@ pub enum SrsStatus {
     Review,
 }
 
-/// The lowest ease factor a card can reach: failing a card never lowers its
-/// ease below this.
-// SM-2 (1990): "If EF is less than 1.3 then let EF be 1.3", as items below
-// it "were repeated annoyingly often".
-pub const MIN_EASE_FACTOR: f64 = 1.3;
-
-/// The ease factor a new card starts with.
-// SM-2 (1990): "With all items associate an E-Factor equal to 2.5". The SM-2
-// text gives no reason.
-// Speculation: a middle value for a card of unknown difficulty, which the
-// grades then move either way.
-pub const DEFAULT_EASE_FACTOR: f64 = 2.5;
+/// FSRS-6: The probability of recall FSRS aims for when a card comes due:
+/// 0.9 schedules it when recall is predicted to drop to 90%.
+pub const DESIRED_RETENTION: f32 = 0.9;
