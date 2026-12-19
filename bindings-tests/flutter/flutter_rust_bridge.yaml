@@ -1,5 +1,5 @@
 # crate::api is this package's own Rust; navi-srs is the engine, scanned as a
-# third-party crate as lingua_srs does.
+# third-party crate as a Flutter app would.
 rust_input: crate::api,navi-srs
 rust_root: rust/
 dart_output: lib/src/rust

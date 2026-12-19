@@ -1,6 +1,8 @@
 # navi-srs-engine
 
-Navigable SRS review engine in Rust, exported from [lingua_srs](https://github.com/patarapolw/lingua_srs) to be reused in React Native, Tauri, and web projects, as well as Flutter, lingua_srs itself.
+Navigable SRS review engine in Rust, for React Native, Tauri, web and Flutter apps.
+
+It started from the review engine in [lingua_srs](https://github.com/patarapolw/lingua_srs). It keeps the general idea (SM-2 style reviews, new-card limits, queue order), but its code, names and behavior may differ.
 
 | Folder    | What it is                                                                                           |
 | --------- | ---------------------------------------------------------------------------------------------------- |

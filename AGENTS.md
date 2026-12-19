@@ -5,10 +5,20 @@ Instructions for AI coding agents working in this repository. Read this file fir
 
 ## Project in one paragraph
 
-navi-srs is the SRS review engine from lingua_srs, as a Rust package that Flutter, React Native
-and web apps can all depend on. It is a library only: no UI, no storage, no platform APIs. Each
+navi-srs is an SRS review engine in Rust that Flutter, React Native, Tauri and web apps can all
+depend on. It is a library only: no UI, no storage, no platform APIs. Each
 app reaches it through a binding: flutter_rust_bridge (Flutter), uniffi (Kotlin, for Android) or
 wasm-bindgen (JavaScript).
+
+## Scope
+
+- The engine started from lingua_srs's Dart engine. lingua_srs is a reference, not a source to
+  match, and may or may not use the engine later.
+- It keeps the general idea: SM-2 style reviews, new-card limits, queue order. Code, names and
+  behavior may differ.
+- Field names, JSON included, need not match lingua_srs's.
+- No golden tests against lingua_srs fixtures. The owner vets each test's expected behavior;
+  lingua_srs's tests are a starting point for cases, not the spec.
 
 ## Layout
 
@@ -44,8 +54,11 @@ The root `Cargo.toml` is both the engine package and the workspace.
    that apps run must be the same version as `wasm-bindgen` in `Cargo.lock`; update them together.
 5. **No new dependencies without asking.** For any proposed crate, say what it does, which bindings
    need it, and its maintenance status. Pin git dependencies to an exact commit.
-6. **Stay neutral.** The README and docs describe bindings generically. lingua_srs is the only app
-   they name.
+6. **Stay neutral; this repository is public.** Describe consumers generically (React Native,
+   Tauri, web, Flutter) everywhere: files, code comments, commit messages, issues and PRs.
+   lingua_srs is the only app that may be named.
+7. **Apps build from this working copy.** Apps build the Kotlin and WASM bindings straight from
+   this folder, unpinned, uncommitted changes included. Keep both binding builds working on main.
 
 ## Commands
 
@@ -74,14 +87,17 @@ Binding tests, each from its folder in [bindings-tests/](bindings-tests/README.m
 npm test          # bindings-tests/node: wasm-bindgen in Node
 ```
 
-Before finishing a change, run `cargo fmt --check`, `cargo clippy --workspace` and
-`cargo test --workspace`. If a change touches a binding, run that binding's test too, and say
+Before finishing a change, run `cargo fmt --check`, `cargo clippy --workspace`,
+`cargo test --workspace`, `cargo build -p navi-srs-uniffi` and
+`cargo build -p navi-srs-wasm --target wasm32-unknown-unknown`. If a change touches a binding, run that binding's test too, and say
 which you could not run.
 
 ## Working agreements
 
-- Ask before big or irreversible changes: adding dependencies, renaming crates or the library
-  (apps load it by name), changing exported signatures, deleting files.
+- Ask before big or irreversible changes: adding dependencies, changing exported signatures,
+  deleting files.
+- Never rename the crates or packages (navi-srs, navi-srs-uniffi, navi-srs-wasm): apps load
+  them by name.
 - Small steps, one concern per change.
 - Say what you checked and what you only inferred. Do not report something as working unless you
   ran it.
@@ -90,6 +106,8 @@ which you could not run.
 ## Git
 
 - Commit messages are conventional commits with a detailed body, e.g. `feat: …`, `refactor: …`.
+- When an exported function or type is renamed, removed or changes shape, say so in the commit
+  body: `breaking for bindings: …`.
 - One logical change per commit, with `Cargo.lock` whenever dependencies change.
 - Commit when a change is done; push only when the owner asks. Amend or squash unpushed commits
   freely; never rewrite pushed ones.

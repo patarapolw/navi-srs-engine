@@ -58,7 +58,7 @@ wasm-bindgen --target web --out-dir <out> target/wasm32-unknown-unknown/release/
 `new URL(..., import.meta.url)` (Metro, for one), add `--omit-default-module-path` and pass the
 `.wasm` file's URL to `init()`.
 
-## 4. Flutter (lingua_srs): flutter_rust_bridge
+## 4. Flutter: flutter_rust_bridge
 
 flutter_rust_bridge reads `src/` itself (`rust_input: crate::api,navi-srs` in the app's
 `flutter_rust_bridge.yaml`), so the function needs no attribute and no wrapper. In the Flutter
