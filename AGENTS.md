@@ -97,6 +97,9 @@ Before finishing a change, run `cargo fmt --check`, the nightly line-width check
 `cargo build -p navi-srs-wasm --target wasm32-unknown-unknown`. If a change touches a binding,
 run that binding's test too, and say which you could not run.
 
+On a branch, the binding tests may fall behind changes to exported functions and types. Update
+them and run all three just before opening the pull request, not after each commit.
+
 ## Working agreements
 
 - Ask before big or irreversible changes: adding dependencies, changing exported signatures,
