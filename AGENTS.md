@@ -89,8 +89,8 @@ npm test          # bindings-tests/node: wasm-bindgen in Node
 
 Before finishing a change, run `cargo fmt --check`, `cargo clippy --workspace`,
 `cargo test --workspace`, `cargo build -p navi-srs-uniffi` and
-`cargo build -p navi-srs-wasm --target wasm32-unknown-unknown`. If a change touches a binding, run that binding's test too, and say
-which you could not run.
+`cargo build -p navi-srs-wasm --target wasm32-unknown-unknown`. If a change touches a binding,
+run that binding's test too, and say which you could not run.
 
 ## Working agreements
 
@@ -102,6 +102,12 @@ which you could not run.
 - Say what you checked and what you only inferred. Do not report something as working unless you
   ran it.
 - Keep Markdown paragraphs and list items short, one topic each.
+- Markdown files: wrap prose at 100 columns. Tables, code blocks and unbreakable lines (a long
+  URL) stay as they are. GitHub renders a single newline in a `.md` file as a space.
+- No forced line breaks in Markdown files: start a new paragraph or a list. Never two trailing
+  spaces; `\` only if a break is truly needed.
+- Issue and PR bodies and comments: one line per paragraph, as GitHub shows every newline there
+  as a line break.
 
 ## Git
 
