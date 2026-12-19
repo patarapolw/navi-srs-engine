@@ -17,28 +17,27 @@ pub enum SrsRating {
     ///
     /// The card starts over: the study session repeats it soon, interleaved
     /// with other cards, and it is due again in 1 hour. A card that had been
-    /// learned also loses ease and counts a lapse.
+    /// learned also counts a lapse.
     ///
-    /// Only the first rating in a session changes the schedule: repeats in
-    /// the same session count no lapse and take no ease. A repeated card
-    /// leaves the session once answered Good (Hard and Easy are disabled),
-    /// except the last one left, which is not repeated so that the session
-    /// can end.
+    /// Only the first Again in a session counts a lapse: repeats in the same
+    /// session count none. A repeated card leaves the session once answered
+    /// Good (Hard and Easy are disabled), except the last one left, which is
+    /// not repeated so that the session can end.
     Again,
     /// Remembered it with difficulty.
     ///
-    /// Due again in 12 hours, and the card loses some ease. Not offered on a
-    /// New card.
+    /// Due again in 12 hours, whatever FSRS would give; FSRS still updates the
+    /// card's stability and difficulty. Not offered on a New card.
     Hard,
     /// Remembered it.
     ///
-    /// The interval grows: 1 day, then 6 days, then about the last interval
-    /// times the ease factor.
+    /// Due when FSRS predicts recall will drop to [`DESIRED_RETENTION`]. At 0.9
+    /// that is the card's new stability in days: about 2.3 days for a New card.
     Good,
     /// Remembered it without effort.
     ///
-    /// Due later than Good: 4 days, then 10 days, then about 1.3 times what
-    /// Good would give. The card also gains ease. Not offered on a New card.
+    /// Due later than Good: FSRS's Easy interval, but at least a day longer than
+    /// Good and at least 2 days. Not offered on a New card.
     Easy,
 }
 

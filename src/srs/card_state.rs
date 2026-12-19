@@ -23,7 +23,7 @@ pub struct CardState {
     /// FSRS next interval calculator and stored internals.
     pub memory_state: MemoryState,
     /// Whether the card was rated Again and has not been answered right since:
-    /// it is in the 1 h relearning step, waiting for Hard, Good or Easy.
+    /// it is in the 1 h relearning step. Again sets it; Hard, Good and Easy clear it.
     pub is_relearning: bool,
     /// Where the card is in its life.
     ///
@@ -97,6 +97,15 @@ impl CardState {
     }
 }
 
+/// Converts a card saved by the earlier SM-2 engine. Stability and difficulty
+/// are estimated from its interval and ease, as fsrs-rs
+/// `memory_state_from_sm2` does, assuming the SM-2 schedule kept recall at
+/// [`DESIRED_RETENTION`]. The other fields are copied.
+///
+/// # Errors
+///
+/// [`ReviewError::Fsrs`] when the SM-2 values give a stability or difficulty
+/// that is not a finite number.
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 #[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 pub fn sm2_to_card_state(sm2: &SM2State) -> Result<CardState, ReviewError> {
@@ -138,26 +147,28 @@ impl CardState {
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 #[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 impl CardState {
-    /// Applies the FSRS-6 algorithm to the card for `rating` given at `now_ms`,
-    /// and returns the reviewed card. The card it is called on is unchanged.
+    /// Reviews the card with `rating` at `now_ms` and returns the reviewed card.
+    /// The card it is called on is unchanged.
     ///
-    /// Again and Hard are rescheduled within 24 h: Again in 1 hour, Hard in
-    /// 12 hours.
+    /// FSRS-6 updates [`Self::memory_state`] for every rating, from the time
+    /// since [`Self::last_reviewed`]. Good and Easy are due after FSRS's interval
+    /// for [`DESIRED_RETENTION`]. Again and Hard keep fixed delays: Again in
+    /// 1 hour, Hard in 12 hours.
     ///
-    /// Again on a card that is still relearning (rated Again and not answered
-    /// right since) brings it back in 1 hour as usual, but counts no new lapse
-    /// and takes no more ease: those belong to forgetting a learned card, not
-    /// to failing the relearning step. The same goes for a card never studied
-    /// before ([`SrsStatus::New`]): failing it on first sight is not
-    /// forgetting it, so it becomes [`SrsStatus::Learning`], due in 1 hour,
-    /// with no lapse and its ease unchanged.
+    /// Again on a card that is still relearning brings it back in 1 hour as
+    /// usual, but counts no new lapse: a lapse belongs to forgetting a learned
+    /// card, not to failing the relearning step. The same goes for a card never
+    /// studied before ([`SrsStatus::New`]): failing it on first sight is not
+    /// forgetting it, so it becomes [`SrsStatus::Learning`], due in 1 hour, with
+    /// no lapse.
     ///
     /// # Errors
     ///
     /// [`ReviewError::RatingNotOffered`] for Hard or Easy on a
     /// [`SrsStatus::New`] card, which offers only Again and Good.
     ///
-    /// [`ReviewError::Fsrs`] for FSRS internal errors.
+    /// [`ReviewError::Fsrs`] when FSRS computes a stability or difficulty that is
+    /// not a finite number, for example from a card loaded with invalid values.
     pub fn process_review(&self, rating: SrsRating, now_ms: i64) -> Result<CardState, ReviewError> {
         // lingua_srs: a card seen for the first time has nothing to judge Hard
         // or Easy against, so its UI offers only Again and Good.
@@ -286,8 +297,8 @@ mod tests {
 
             let card = card.process_review(SrsRating::Good, NOW_MS).unwrap();
 
-            // FSRS-6's fixed first interval: 2.3065
-            // which is FSRS6_DEFAULT_PARAMETERS[2]
+            // FSRS-6's first Good: stability w[2] = 2.3065 days, and at 0.9 retention
+            // the interval equals the stability.
             approx_assert_eq(
                 (card.due_date - NOW_MS) as f64 / DAY_MS as f64,
                 2.3065,

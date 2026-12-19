@@ -1,15 +1,16 @@
 # Types across the boundary
 
-| Rust                 | Kotlin (uniffi)             | JavaScript (WASM)           |
-| -------------------- | --------------------------- | --------------------------- |
-| `u32`                | `UInt`                      | `number`                    |
-| `i32`, `f64`, `bool` | `Int`, `Double`, `Boolean`  | `number`, `boolean`         |
-| `i64`, `u64`         | `Long`, `ULong`             | `bigint`                    |
-| `String`             | `String`                    | `string`                    |
-| `Option<T>`          | `T?`                        | `T \| undefined`            |
-| C-style enum         | `enum class`                | `enum` of numbers           |
-| struct               | `data class`                | class backed by wasm memory |
-| `Result<T, E>`       | `T`, throws `E`'s exception | `T`, throws an `Error`      |
+| Rust           | Kotlin (uniffi)             | JavaScript (WASM)           |
+| -------------- | --------------------------- | --------------------------- |
+| `u32`          | `UInt`                      | `number`                    |
+| `i32`, `bool`  | `Int`, `Boolean`            | `number`, `boolean`         |
+| `f32`, `f64`   | `Float`, `Double`           | `number`                    |
+| `i64`, `u64`   | `Long`, `ULong`             | `bigint`                    |
+| `String`       | `String`                    | `string`                    |
+| `Option<T>`    | `T?`                        | `T \| undefined`            |
+| C-style enum   | `enum class`                | `enum` of numbers           |
+| struct         | `data class`                | class backed by wasm memory |
+| `Result<T, E>` | `T`, throws `E`'s exception | `T`, throws an `Error`      |
 
 Prefer `u32`, `i32` and `f64` where the values fit. `i64` and `u64` arrive in JavaScript as
 `bigint`. Kotlin's unsigned types may need converting where an API takes only signed ones (React

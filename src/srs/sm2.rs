@@ -1,6 +1,7 @@
 use crate::{SrsRating, SrsStatus};
 
-/// Legacy states from earlier states of lingua_srs which uses SM-2.
+/// A card's state from the earlier SM-2 engine, which lingua_srs uses, kept
+/// so apps can convert saved cards with [`crate::sm2_to_card_state`].
 ///
 /// Times are UTC epoch milliseconds.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
