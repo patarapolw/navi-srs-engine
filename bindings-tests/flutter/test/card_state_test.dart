@@ -4,7 +4,7 @@
 //
 // frb sees CardState, its SM-2 or FSRS state and ReviewError as opaque Rust
 // objects: Dart reads and sets CardState's plain fields, but not the SM-2 or
-// FSRS values inside `srs`, and cannot tell ReviewError's variants apart.
+// FSRS values inside `srs_state`, and cannot tell ReviewError's variants apart.
 
 import 'package:navi_srs_frb_test/src/rust/frb_generated.dart';
 import 'package:navi_srs_frb_test/src/rust/third_party/navi_srs.dart';

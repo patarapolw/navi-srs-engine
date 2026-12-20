@@ -2,7 +2,7 @@
 // methods and the enums are exported.
 //
 // CardState has no JavaScript constructor and hides its SM-2 or FSRS state
-// (`srs`), so JavaScript cannot make a card yet. Reviews are tested here once
+// (`srs_state`), so JavaScript cannot make a card yet. Reviews are tested here once
 // the engine exports a way to make one.
 
 import assert from "node:assert/strict";

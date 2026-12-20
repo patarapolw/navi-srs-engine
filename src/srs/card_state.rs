@@ -43,7 +43,7 @@ impl Default for CardSRSState {
 pub struct CardState {
     /// SRS next interval calculator and stored internals.
     #[cfg_attr(feature = "wasm", wasm_bindgen(skip))]
-    pub srs: CardSRSState,
+    pub srs_state: CardSRSState,
     /// Whether the card was rated Again and has not been answered right since:
     /// it is in the 1 h relearning step. Again sets it; Hard, Good and Easy clear it.
     pub is_relearning: bool,
@@ -100,7 +100,7 @@ pub struct CardState {
 impl Default for CardState {
     fn default() -> Self {
         CardState {
-            srs: CardSRSState::default(),
+            srs_state: CardSRSState::default(),
             is_relearning: false,
             status: SrsStatus::New,
             lapses: 0,
@@ -126,7 +126,7 @@ impl CardState {
     /// [`ReviewError::Fsrs`] when the SM-2 values give a stability or difficulty
     /// that is not a finite number.
     pub fn convert_sm2_to_fsrs(self) -> Result<CardState, ReviewError> {
-        let sm2 = match self.srs {
+        let sm2 = match self.srs_state {
             CardSRSState::FSRS(_) => return Ok(self),
             CardSRSState::SM2(sm2) => sm2,
         };
@@ -138,7 +138,7 @@ impl CardState {
             fsrs.memory_state_from_sm2_inner(sm2.ease_factor, sm2.interval as f32, sm2_retention)?;
 
         Ok(CardState {
-            srs: CardSRSState::FSRS(memory_state),
+            srs_state: CardSRSState::FSRS(memory_state),
             is_relearning: self.status == SrsStatus::Learning && sm2.interval == 0,
             status: self.status,
             lapses: self.lapses,
@@ -153,7 +153,7 @@ impl CardState {
     /// Reviews the card with `rating` at `now_ms` and returns the reviewed card.
     /// The card it is called on is unchanged.
     ///
-    /// FSRS-6 updates [`Self::memory_state`] for every rating, from the time
+    /// FSRS-6 updates [`Self::srs_state`] for every rating, from the time
     /// since [`Self::last_reviewed`]. Good and Easy are due after FSRS's interval
     /// for [`DESIRED_RETENTION`]. Again and Hard keep fixed delays: Again in
     /// 1 hour, Hard in 12 hours.
@@ -191,7 +191,7 @@ impl CardState {
             self.introduced_at
         };
 
-        match self.srs {
+        match self.srs_state {
             CardSRSState::FSRS(memory_state) => {
                 let days_elapsed = match self.last_reviewed {
                     Some(last_reviewed) => {
@@ -209,7 +209,7 @@ impl CardState {
 
                 Ok(match rating {
                     SrsRating::Again => CardState {
-                        srs: CardSRSState::FSRS(next_states.again.memory),
+                        srs_state: CardSRSState::FSRS(next_states.again.memory),
                         is_relearning: true,
                         status: SrsStatus::Learning,
                         lapses: if no_lapse {
@@ -224,7 +224,7 @@ impl CardState {
                         introduced_at,
                     },
                     SrsRating::Hard => CardState {
-                        srs: CardSRSState::FSRS(next_states.hard.memory),
+                        srs_state: CardSRSState::FSRS(next_states.hard.memory),
                         is_relearning: false,
                         status: SrsStatus::Review,
                         lapses: self.lapses,
@@ -238,7 +238,7 @@ impl CardState {
                         let interval = next_states.good.interval.max(1.0);
 
                         CardState {
-                            srs: CardSRSState::FSRS(next_states.good.memory),
+                            srs_state: CardSRSState::FSRS(next_states.good.memory),
                             is_relearning: false,
                             status: SrsStatus::Review,
                             lapses: self.lapses,
@@ -257,7 +257,7 @@ impl CardState {
                             .max(2.0);
 
                         CardState {
-                            srs: CardSRSState::FSRS(next_states.easy.memory),
+                            srs_state: CardSRSState::FSRS(next_states.easy.memory),
                             is_relearning: false,
                             status: SrsStatus::Review,
                             lapses: self.lapses,
@@ -286,7 +286,7 @@ impl CardState {
                         };
 
                         CardState {
-                            srs: CardSRSState::SM2(sm2),
+                            srs_state: CardSRSState::SM2(sm2),
                             is_relearning: true,
                             status: SrsStatus::Learning,
                             lapses: if no_lapse {
@@ -311,7 +311,7 @@ impl CardState {
                         };
 
                         CardState {
-                            srs: CardSRSState::SM2(sm2),
+                            srs_state: CardSRSState::SM2(sm2),
                             is_relearning: false,
                             status: SrsStatus::Review,
                             lapses: self.lapses,
@@ -334,7 +334,7 @@ impl CardState {
                         };
 
                         CardState {
-                            srs: CardSRSState::SM2(sm2),
+                            srs_state: CardSRSState::SM2(sm2),
                             is_relearning: false,
                             status: SrsStatus::Review,
                             lapses: self.lapses,
@@ -358,7 +358,7 @@ impl CardState {
                         };
 
                         CardState {
-                            srs: CardSRSState::SM2(sm2),
+                            srs_state: CardSRSState::SM2(sm2),
                             is_relearning: false,
                             status: SrsStatus::Review,
                             lapses: self.lapses,
