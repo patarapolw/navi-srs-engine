@@ -131,3 +131,5 @@ them and run all three just before opening the pull request, not after each comm
   rewrapping) alone do not count, nor does writing only the commit message.
 - When the owner types in wording Claude suggested, credit it where the body describes that part,
   e.g. "The doc comments, worded by Claude, …". No separate attribution section.
+- A deletion the owner makes is the owner's alone, even when Claude suggested it: deleting code
+  or text adds no `Co-Authored-By: Claude` line and no credit in the body.
