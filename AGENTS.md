@@ -97,6 +97,9 @@ Before finishing a change, run `cargo fmt --check`, the nightly line-width check
 `cargo build -p navi-srs-wasm --target wasm32-unknown-unknown`. If a change touches a binding,
 run that binding's test too, and say which you could not run.
 
+On a branch, the binding tests may fall behind changes to exported functions and types. Update
+them and run all three just before opening the pull request, not after each commit.
+
 ## Working agreements
 
 - Ask before big or irreversible changes: adding dependencies, changing exported signatures,
@@ -128,3 +131,5 @@ run that binding's test too, and say which you could not run.
   rewrapping) alone do not count, nor does writing only the commit message.
 - When the owner types in wording Claude suggested, credit it where the body describes that part,
   e.g. "The doc comments, worded by Claude, …". No separate attribution section.
+- A deletion the owner makes is the owner's alone, even when Claude suggested it: deleting code
+  or text adds no `Co-Authored-By: Claude` line and no credit in the body.
