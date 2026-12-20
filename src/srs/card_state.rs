@@ -12,10 +12,12 @@ const HOUR_MS: i64 = 60 * 60 * 1000;
 const DAY_MS: i64 = 24 * HOUR_MS;
 
 /// How soon a card rated Again comes back.
-// lingua_srs: 1 hour.
+/// lingua_srs: 1 hour.
 const AGAIN_DELAY_MS: i64 = HOUR_MS;
 /// How soon a card rated Hard comes back.
-// lingua_srs (#44): 12 hours, whatever the interval.
+/// lingua_srs (#44): 12 hours, whatever the interval.
+///
+/// `pub(super)` is required for rustdoc at [`super::sm2::SM2State::hard_interval`]
 pub(super) const HARD_DELAY_MS: i64 = 12 * HOUR_MS;
 
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
