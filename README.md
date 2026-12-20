@@ -6,14 +6,25 @@ It started from the review engine in [lingua_srs](https://github.com/patarapolw/
 keeps the general idea (SRS style reviews, new-card limits, queue order), but its code, names
 and behavior may differ.
 
-| Folder    | What it is                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------------- |
-| `src/`    | The engine. Every function is written here, once.                                                    |
-| `uniffi/` | Turns on the `uniffi` feature, for Kotlin bindings (Android). Never edited when functions are added. |
-| `wasm/`   | Turns on the `wasm` feature, for JavaScript (WebAssembly). Never edited when functions are added.    |
+| Folder            | What it is                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| `src/`            | The engine. Every function is written here, once.                                                    |
+| `uniffi/`         | Turns on the `uniffi` feature, for Kotlin bindings (Android). Never edited when functions are added. |
+| `wasm/`           | Turns on the `wasm` feature, for JavaScript (WebAssembly). Never edited when functions are added.    |
+| `bindings-tests/` | Small projects that call each binding: Kotlin, Dart and Node. Each README shows how to use it.       |
 
 Without features the engine is plain Rust, so Flutter (flutter_rust_bridge) and other Rust code use
 it directly.
+
+## Using the engine from an app
+
+Each binding has a README with the types it generates, an example that starts from its imports,
+and its traps:
+
+- [Kotlin (uniffi)](bindings-tests/kotlin/README.md), for Android and other JVM apps.
+- [Dart (flutter_rust_bridge)](bindings-tests/flutter/README.md), for Flutter apps.
+- [JavaScript (wasm-bindgen)](bindings-tests/node/README.md), for web pages, Node and other
+  JavaScript runtimes.
 
 ## Docs
 
