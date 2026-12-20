@@ -127,9 +127,9 @@ impl CardState {
     ///
     /// [`ReviewError::Fsrs`] when the SM-2 values give a stability or difficulty
     /// that is not a finite number.
-    pub fn convert_sm2_to_fsrs(self) -> Result<CardState, ReviewError> {
+    pub fn convert_sm2_to_fsrs(&self) -> Result<CardState, ReviewError> {
         let sm2 = match self.srs_state {
-            CardSRSState::FSRS(_) => return Ok(self),
+            CardSRSState::FSRS(_) => return Ok(self.clone()),
             CardSRSState::SM2(sm2) => sm2,
         };
 
@@ -142,13 +142,7 @@ impl CardState {
         Ok(CardState {
             srs_state: CardSRSState::FSRS(memory_state),
             is_relearning: self.status == SrsStatus::Learning && sm2.interval == 0,
-            status: self.status,
-            lapses: self.lapses,
-            due_date: self.due_date,
-            last_reviewed: self.last_reviewed,
-            last_rating: self.last_rating,
-            last_mistake_date: self.last_mistake_date,
-            introduced_at: self.introduced_at,
+            ..self.clone()
         })
     }
 
