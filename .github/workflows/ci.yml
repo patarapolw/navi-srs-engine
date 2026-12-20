@@ -1,0 +1,105 @@
+# Runs AGENTS.md's checks. The engine checks run on every push. The binding
+# tests run on main and on pull requests that are not drafts: a pull request
+# stays a draft while its binding tests lag, and marking it ready for review
+# runs them.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  engine:
+    name: Engine checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install toolchains
+        run: |
+          rustup update stable
+          rustup component add rustfmt clippy
+          rustup target add wasm32-unknown-unknown
+          rustup toolchain install nightly --profile minimal --component rustfmt
+      - run: cargo fmt --check
+      - name: Code and comments within 100 columns
+        run: cargo +nightly fmt --check -- --config error_on_line_overflow=true,error_on_unformatted=true
+      - run: cargo clippy --workspace -- -D warnings
+      - run: cargo test --workspace
+      - name: Doc links resolve
+        run: cargo doc --no-deps --document-private-items -p navi-srs
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - run: cargo build -p navi-srs-uniffi
+      - run: cargo build -p navi-srs-wasm --target wasm32-unknown-unknown
+
+  kotlin:
+    name: Binding test (Kotlin, uniffi)
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04 # Java 17 is the default JDK on this image
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable
+      - run: ./gradlew test
+        working-directory: bindings-tests/kotlin
+
+  flutter:
+    name: Binding test (Dart, flutter_rust_bridge)
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Read the flutter_rust_bridge version
+        id: frb
+        # The codegen must be the version rust/Cargo.toml pins.
+        run: |
+          version=$(sed -n 's/^flutter_rust_bridge = "=\(.*\)"$/\1/p' bindings-tests/flutter/rust/Cargo.toml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: frb-cache
+        with:
+          path: ~/.cargo/bin/flutter_rust_bridge_codegen
+          key: frb-codegen-${{ steps.frb.outputs.version }}-${{ runner.os }}
+      - if: steps.frb-cache.outputs.cache-hit != 'true'
+        run: cargo install flutter_rust_bridge_codegen --version "${{ steps.frb.outputs.version }}" --locked
+      - run: pwsh ./test.ps1
+        working-directory: bindings-tests/flutter
+
+  node:
+    name: Binding test (Node, wasm-bindgen)
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install toolchains
+        run: |
+          rustup update stable
+          rustup target add wasm32-unknown-unknown
+      - name: Read the wasm-bindgen version
+        id: wbg
+        # wasm-bindgen-cli must be the version of wasm-bindgen in Cargo.lock.
+        run: |
+          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: wbg-cache
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-cli-${{ steps.wbg.outputs.version }}-${{ runner.os }}
+      - if: steps.wbg-cache.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version "${{ steps.wbg.outputs.version }}" --locked
+      - run: npm test
+        working-directory: bindings-tests/node
