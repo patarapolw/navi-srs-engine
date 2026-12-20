@@ -5,8 +5,6 @@ mod sm2;
 
 pub use card_state::*;
 pub use error::*;
-pub use fsrs::*;
-pub use sm2::*;
 
 /// How well the learner remembered a card, from worst to best.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
@@ -53,6 +51,13 @@ pub enum SrsStatus {
     /// Answered right at least once and scheduled days ahead.
     Review,
 }
+
+/// The ease factor a new card starts with.
+// SM-2 (1990): "With all items associate an E-Factor equal to 2.5". The SM-2
+// text gives no reason.
+// Speculation: a middle value for a card of unknown difficulty, which the
+// grades then move either way.
+pub const DEFAULT_EASE_FACTOR: f32 = 2.5;
 
 /// FSRS-6: The probability of recall FSRS aims for when a card comes due:
 /// 0.9 schedules it when recall is predicted to drop to 90%.

@@ -8,7 +8,6 @@
 ///
 /// Adapted from fsrs-rs `src/inference.rs`.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
-#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MemoryState {
     /// The stability of the memory state.
@@ -17,6 +16,15 @@ pub struct MemoryState {
     pub stability: f32,
     /// The difficulty of the memory state.
     pub difficulty: f32,
+}
+
+impl Default for MemoryState {
+    fn default() -> Self {
+        MemoryState {
+            stability: 0.0,
+            difficulty: 0.0,
+        }
+    }
 }
 
 /// Represents an error that can occur during FSRS operations.
@@ -73,6 +81,7 @@ pub static FSRS6_DEFAULT_PARAMETERS: [f32; 21] = [
 /// FSRS base model.
 ///
 /// Adapted from fsrs-rs `src/model.rs`.
+#[expect(clippy::upper_case_acronyms, reason = "the name fsrs-rs uses")]
 pub struct FSRS {}
 
 impl FSRS {
@@ -83,10 +92,6 @@ impl FSRS {
             state.stability,
             desired_retention,
         )
-    }
-
-    pub fn interval_at_retrievability(&self, state: MemoryState, target: f32) -> f32 {
-        self.next_interval_for_state(state, target.clamp(0.0001, 0.9999))
     }
 
     pub(crate) fn step(
@@ -178,40 +183,6 @@ fn validate_state(state: MemoryState) -> Result<MemoryState, FSRSError> {
 //
 // Adapted from fsrs-rs `src/inference.rs`.
 impl FSRS {
-    /// Calculate the next interval for the current memory state, for rescheduling. Stability
-    /// should be provided except when the card is new. Rating is ignored except when card is new.
-    pub fn next_interval(
-        &self,
-        stability: Option<f32>,
-        desired_retention: f32,
-        rating: u32,
-    ) -> f32 {
-        let stability = stability.unwrap_or_else(|| {
-            // get initial stability for new card
-            self.init_stability(rating)
-        });
-        self.next_interval_for_state(
-            MemoryState {
-                stability,
-                difficulty: 5.0,
-            },
-            desired_retention,
-        )
-    }
-
-    /// The intervals and memory states for each answer button.
-    ///
-    /// Returns a [`NextStates`] struct containing the intervals and memory states for each answer
-    /// button.
-    pub fn next_states(
-        &self,
-        current_memory_state: Option<MemoryState>,
-        desired_retention: f32,
-        days_elapsed: u32,
-    ) -> Result<NextStates, FSRSError> {
-        self.next_states_inner(current_memory_state, desired_retention, days_elapsed as f32)
-    }
-
     /// Like [`Self::next_states`], but accepts fractional elapsed days.
     pub fn next_states_with_elapsed_days(
         &self,

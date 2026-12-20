@@ -1,4 +1,4 @@
-use crate::FSRSError;
+use crate::srs::fsrs::FSRSError;
 
 /// Why the engine refused a review or FSRS internal errors.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Error))]

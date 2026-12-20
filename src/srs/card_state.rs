@@ -1,4 +1,10 @@
-use crate::{DESIRED_RETENTION, FSRS, FSRSError, MemoryState, NextStates, ReviewError, SM2State};
+use crate::{
+    DESIRED_RETENTION, ReviewError,
+    srs::{
+        fsrs::{self, FSRS},
+        sm2::{MIN_EASE_FACTOR, SM2State},
+    },
+};
 
 use super::{SrsRating, SrsStatus};
 
@@ -12,6 +18,21 @@ const AGAIN_DELAY_MS: i64 = HOUR_MS;
 // lingua_srs (#44): 12 hours, whatever the interval.
 const HARD_DELAY_MS: i64 = 12 * HOUR_MS;
 
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CardSRSState {
+    /// SM2 next interval calculator and stored internals.
+    SM2(SM2State),
+    /// FSRS next interval calculator and stored internals.
+    FSRS(fsrs::MemoryState),
+}
+
+impl Default for CardSRSState {
+    fn default() -> Self {
+        Self::SM2(SM2State::default())
+    }
+}
+
 /// The scheduling state of one card: everything the engine needs to schedule
 /// its next review. App data such as the card's id or notes stays in the app.
 ///
@@ -20,8 +41,9 @@ const HARD_DELAY_MS: i64 = 12 * HOUR_MS;
 #[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct CardState {
-    /// FSRS next interval calculator and stored internals.
-    pub memory_state: MemoryState,
+    /// SRS next interval calculator and stored internals.
+    #[cfg_attr(feature = "wasm", wasm_bindgen(skip))]
+    pub srs: CardSRSState,
     /// Whether the card was rated Again and has not been answered right since:
     /// it is in the 1 h relearning step. Again sets it; Hard, Good and Easy clear it.
     pub is_relearning: bool,
@@ -44,7 +66,7 @@ pub struct CardState {
     ///   lapses in the review log.
     pub lapses: u32,
     /// When the card is next due.
-    pub due_date: i64,
+    pub due_date: Option<i64>,
     /// When the card was last reviewed, or `None` if never.
     ///
     /// Scheduling: `lingua_srs` counts a Learning card reviewed in the last 48
@@ -75,20 +97,14 @@ pub struct CardState {
     pub introduced_at: Option<i64>,
 }
 
-#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
-impl CardState {
-    /// A card never studied, due at `now_ms`.
-    #[cfg_attr(feature = "wasm", wasm_bindgen(constructor))]
-    pub fn new(now_ms: i64) -> Self {
-        Self {
-            memory_state: MemoryState {
-                stability: 0.0,
-                difficulty: 0.0,
-            },
+impl Default for CardState {
+    fn default() -> Self {
+        CardState {
+            srs: CardSRSState::default(),
             is_relearning: false,
             status: SrsStatus::New,
             lapses: 0,
-            due_date: now_ms,
+            due_date: None,
             last_reviewed: None,
             last_rating: None,
             last_mistake_date: None,
@@ -97,56 +113,43 @@ impl CardState {
     }
 }
 
-/// Converts a card saved by the earlier SM-2 engine. Stability and difficulty
-/// are estimated from its interval and ease, as fsrs-rs
-/// `memory_state_from_sm2` does, assuming the SM-2 schedule kept recall at
-/// [`DESIRED_RETENTION`]. The other fields are copied.
-///
-/// # Errors
-///
-/// [`ReviewError::Fsrs`] when the SM-2 values give a stability or difficulty
-/// that is not a finite number.
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 #[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
-pub fn sm2_to_card_state(sm2: &SM2State) -> Result<CardState, ReviewError> {
-    let sm2_retention = DESIRED_RETENTION;
-
-    let fsrs = FSRS {};
-    let memory_state =
-        fsrs.memory_state_from_sm2_inner(sm2.ease_factor, sm2.interval as f32, sm2_retention)?;
-
-    Ok(CardState {
-        memory_state,
-        is_relearning: sm2.status == SrsStatus::Learning && sm2.interval == 0,
-        status: sm2.status,
-        lapses: sm2.lapses,
-        due_date: sm2.due_date,
-        last_reviewed: sm2.last_reviewed,
-        last_rating: sm2.last_rating,
-        last_mistake_date: sm2.last_mistake_date,
-        introduced_at: sm2.introduced_at,
-    })
-}
-
 impl CardState {
-    fn next_states(&self, now_ms: i64) -> Result<NextStates, FSRSError> {
-        let days_elapsed = match self.last_reviewed {
-            Some(last_reviewed) => ((now_ms - last_reviewed) as f32 / DAY_MS as f32).max(0.0),
-            None => 0.0,
+    /// Converts a card saved by the earlier SM-2 engine. Stability and difficulty
+    /// are estimated from its interval and ease, as fsrs-rs
+    /// `memory_state_from_sm2` does, assuming the SM-2 schedule kept recall at
+    /// [`DESIRED_RETENTION`]. The other fields are copied.
+    ///
+    /// # Errors
+    ///
+    /// [`ReviewError::Fsrs`] when the SM-2 values give a stability or difficulty
+    /// that is not a finite number.
+    pub fn convert_sm2_to_fsrs(self) -> Result<CardState, ReviewError> {
+        let sm2 = match self.srs {
+            CardSRSState::FSRS(_) => return Ok(self),
+            CardSRSState::SM2(sm2) => sm2,
         };
 
-        let fsrs = FSRS {};
-        fsrs.next_states_with_elapsed_days(
-            (self.status != SrsStatus::New).then_some(self.memory_state),
-            DESIRED_RETENTION,
-            days_elapsed,
-        )
-    }
-}
+        let sm2_retention = DESIRED_RETENTION;
 
-#[cfg_attr(feature = "uniffi", uniffi::export)]
-#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
-impl CardState {
+        let fsrs = FSRS {};
+        let memory_state =
+            fsrs.memory_state_from_sm2_inner(sm2.ease_factor, sm2.interval as f32, sm2_retention)?;
+
+        Ok(CardState {
+            srs: CardSRSState::FSRS(memory_state),
+            is_relearning: self.status == SrsStatus::Learning && sm2.interval == 0,
+            status: self.status,
+            lapses: self.lapses,
+            due_date: self.due_date,
+            last_reviewed: self.last_reviewed,
+            last_rating: self.last_rating,
+            last_mistake_date: self.last_mistake_date,
+            introduced_at: self.introduced_at,
+        })
+    }
+
     /// Reviews the card with `rating` at `now_ms` and returns the reviewed card.
     /// The card it is called on is unchanged.
     ///
@@ -188,78 +191,187 @@ impl CardState {
             self.introduced_at
         };
 
-        Ok(match rating {
-            SrsRating::Again => {
-                let next_states = self.next_states(now_ms)?;
+        match self.srs {
+            CardSRSState::FSRS(memory_state) => {
+                let days_elapsed = match self.last_reviewed {
+                    Some(last_reviewed) => {
+                        ((now_ms - last_reviewed) as f32 / DAY_MS as f32).max(0.0)
+                    }
+                    None => 0.0,
+                };
 
-                CardState {
-                    memory_state: next_states.again.memory,
-                    is_relearning: true,
-                    status: SrsStatus::Learning,
-                    lapses: if no_lapse {
-                        self.lapses
-                    } else {
-                        self.lapses + 1
+                let fsrs = FSRS {};
+                let next_states = fsrs.next_states_with_elapsed_days(
+                    (self.status != SrsStatus::New).then_some(memory_state),
+                    DESIRED_RETENTION,
+                    days_elapsed,
+                )?;
+
+                Ok(match rating {
+                    SrsRating::Again => CardState {
+                        srs: CardSRSState::FSRS(next_states.again.memory),
+                        is_relearning: true,
+                        status: SrsStatus::Learning,
+                        lapses: if no_lapse {
+                            self.lapses
+                        } else {
+                            self.lapses + 1
+                        },
+                        due_date: Some(now_ms + AGAIN_DELAY_MS),
+                        last_reviewed,
+                        last_rating,
+                        last_mistake_date: Some(now_ms),
+                        introduced_at,
                     },
-                    due_date: now_ms + AGAIN_DELAY_MS,
-                    last_reviewed,
-                    last_rating,
-                    last_mistake_date: Some(now_ms),
-                    introduced_at,
-                }
-            }
-            SrsRating::Hard => {
-                let next_states = self.next_states(now_ms)?;
+                    SrsRating::Hard => CardState {
+                        srs: CardSRSState::FSRS(next_states.hard.memory),
+                        is_relearning: false,
+                        status: SrsStatus::Review,
+                        lapses: self.lapses,
+                        due_date: Some(now_ms + HARD_DELAY_MS),
+                        last_reviewed,
+                        last_rating,
+                        last_mistake_date: self.last_mistake_date,
+                        introduced_at,
+                    },
+                    SrsRating::Good => {
+                        let interval = next_states.good.interval.max(1.0);
 
-                CardState {
-                    memory_state: next_states.hard.memory,
-                    is_relearning: false,
-                    status: SrsStatus::Review,
-                    lapses: self.lapses,
-                    due_date: now_ms + HARD_DELAY_MS,
-                    last_reviewed,
-                    last_rating,
-                    last_mistake_date: self.last_mistake_date,
-                    introduced_at,
-                }
-            }
-            SrsRating::Good => {
-                let next_states = self.next_states(now_ms)?;
-                let interval = next_states.good.interval.max(1.0);
+                        CardState {
+                            srs: CardSRSState::FSRS(next_states.good.memory),
+                            is_relearning: false,
+                            status: SrsStatus::Review,
+                            lapses: self.lapses,
+                            due_date: Some(now_ms + (interval * DAY_MS as f32) as i64),
+                            last_reviewed,
+                            last_rating,
+                            last_mistake_date: self.last_mistake_date,
+                            introduced_at,
+                        }
+                    }
+                    SrsRating::Easy => {
+                        let interval = next_states
+                            .easy
+                            .interval
+                            .max(next_states.good.interval + 1.0)
+                            .max(2.0);
 
-                CardState {
-                    memory_state: next_states.good.memory,
-                    is_relearning: false,
-                    status: SrsStatus::Review,
-                    lapses: self.lapses,
-                    due_date: now_ms + (interval * DAY_MS as f32) as i64,
-                    last_reviewed,
-                    last_rating,
-                    last_mistake_date: self.last_mistake_date,
-                    introduced_at,
-                }
+                        CardState {
+                            srs: CardSRSState::FSRS(next_states.easy.memory),
+                            is_relearning: false,
+                            status: SrsStatus::Review,
+                            lapses: self.lapses,
+                            due_date: Some(now_ms + (interval * DAY_MS as f32) as i64),
+                            last_reviewed,
+                            last_rating,
+                            last_mistake_date: self.last_mistake_date,
+                            introduced_at,
+                        }
+                    }
+                })
             }
-            SrsRating::Easy => {
-                let next_states = self.next_states(now_ms)?;
-                let interval = next_states
-                    .easy
-                    .interval
-                    .max(next_states.good.interval + 1.0)
-                    .max(2.0);
+            CardSRSState::SM2(sm2) => {
+                Ok(match rating {
+                    // SM-2 (1990): a failed card starts the repetitions over.
+                    // Anki: ease −0.2. SM-2 leaves EF unchanged on a failure.
+                    SrsRating::Again => {
+                        let sm2 = SM2State {
+                            interval: 0,
+                            repetitions: 0,
+                            ease_factor: if no_lapse {
+                                sm2.ease_factor
+                            } else {
+                                MIN_EASE_FACTOR.max(sm2.ease_factor - 0.2)
+                            },
+                        };
 
-                CardState {
-                    memory_state: next_states.easy.memory,
-                    is_relearning: false,
-                    status: SrsStatus::Review,
-                    lapses: self.lapses,
-                    due_date: now_ms + (interval * DAY_MS as f32) as i64,
-                    last_reviewed,
-                    last_rating,
-                    last_mistake_date: self.last_mistake_date,
-                    introduced_at,
-                }
+                        CardState {
+                            srs: CardSRSState::SM2(sm2),
+                            is_relearning: true,
+                            status: SrsStatus::Learning,
+                            lapses: if no_lapse {
+                                self.lapses
+                            } else {
+                                self.lapses + 1
+                            },
+                            due_date: Some(now_ms + AGAIN_DELAY_MS),
+                            last_reviewed,
+                            last_rating,
+                            last_mistake_date: Some(now_ms),
+                            introduced_at,
+                        }
+                    }
+                    // Anki: ease −0.15. SM-2 gives −0.14 for grade 3 (correct with
+                    // serious difficulty).
+                    SrsRating::Hard => {
+                        let sm2 = SM2State {
+                            interval: sm2.hard_interval(),
+                            repetitions: sm2.repetitions + 1,
+                            ease_factor: MIN_EASE_FACTOR.max(sm2.ease_factor - 0.15),
+                        };
+
+                        CardState {
+                            srs: CardSRSState::SM2(sm2),
+                            is_relearning: false,
+                            status: SrsStatus::Review,
+                            lapses: self.lapses,
+                            due_date: Some(now_ms + HARD_DELAY_MS),
+                            last_reviewed,
+                            last_rating,
+                            last_mistake_date: self.last_mistake_date,
+                            introduced_at,
+                        }
+                    }
+                    // SM-2 (1990): Good leaves the ease unchanged, as SM-2's grade 4.
+                    SrsRating::Good => {
+                        // Calculate `interval` once, and use it to calculate
+                        // `due_date` later.
+                        let interval = sm2.good_interval();
+                        let sm2 = SM2State {
+                            interval,
+                            repetitions: sm2.repetitions + 1,
+                            ease_factor: sm2.ease_factor,
+                        };
+
+                        CardState {
+                            srs: CardSRSState::SM2(sm2),
+                            is_relearning: false,
+                            status: SrsStatus::Review,
+                            lapses: self.lapses,
+                            due_date: Some(now_ms + interval as i64 * DAY_MS),
+                            last_reviewed,
+                            last_rating,
+                            last_mistake_date: self.last_mistake_date,
+                            introduced_at,
+                        }
+                    }
+                    // Anki: ease +0.15, with no upper limit. SM-2 gives +0.1 for
+                    // grade 5, also with no upper limit.
+                    SrsRating::Easy => {
+                        // Calculate `interval` once, and use it to calculate
+                        // `due_date` later.
+                        let interval = sm2.easy_interval();
+                        let sm2 = SM2State {
+                            interval,
+                            repetitions: sm2.repetitions + 1,
+                            ease_factor: sm2.ease_factor + 0.15,
+                        };
+
+                        CardState {
+                            srs: CardSRSState::SM2(sm2),
+                            is_relearning: false,
+                            status: SrsStatus::Review,
+                            lapses: self.lapses,
+                            due_date: Some(now_ms + interval as i64 * DAY_MS),
+                            last_reviewed,
+                            last_rating,
+                            last_mistake_date: self.last_mistake_date,
+                            introduced_at,
+                        }
+                    }
+                })
             }
-        })
+        }
     }
 }
 
@@ -272,10 +384,10 @@ mod tests {
 
     #[test]
     fn new_card_is_new_and_due_now() {
-        let card = CardState::new(NOW_MS);
+        let card = CardState::default();
 
         assert_eq!(card.status, SrsStatus::New);
-        assert_eq!(card.due_date, NOW_MS);
+        assert_eq!(card.due_date, None);
         assert!(!card.is_relearning);
         assert_eq!(card.lapses, 0);
         assert_eq!(card.last_reviewed, None);
@@ -292,15 +404,31 @@ mod tests {
         }
 
         #[test]
-        fn good_on_first_review_is_fixed_in_fsrs() {
-            let card = CardState::new(NOW_MS);
+        fn good_on_first_review_is_fixed_in_sm2() {
+            let card = CardState::default();
 
             let card = card.process_review(SrsRating::Good, NOW_MS).unwrap();
 
             // FSRS-6's first Good: stability w[2] = 2.3065 days, and at 0.9 retention
             // the interval equals the stability.
             approx_assert_eq(
-                (card.due_date - NOW_MS) as f64 / DAY_MS as f64,
+                (card.due_date.unwrap() - NOW_MS) as f64 / DAY_MS as f64,
+                1.0,
+                0.0001,
+            );
+        }
+
+        #[test]
+        fn good_on_first_review_is_fixed_in_fsrs() {
+            let card = CardState::default();
+            let card = card.convert_sm2_to_fsrs().unwrap();
+
+            let card = card.process_review(SrsRating::Good, NOW_MS).unwrap();
+
+            // FSRS-6's first Good: stability w[2] = 2.3065 days, and at 0.9 retention
+            // the interval equals the stability.
+            approx_assert_eq(
+                (card.due_date.unwrap() - NOW_MS) as f64 / DAY_MS as f64,
                 2.3065,
                 0.0001,
             );
@@ -308,17 +436,17 @@ mod tests {
 
         #[test]
         fn again_on_first_review_is_1_hour() {
-            let card = CardState::new(NOW_MS);
+            let card = CardState::default();
 
             let card = card.process_review(SrsRating::Again, NOW_MS).unwrap();
 
             // lingua_srs: a failed card comes back in 1 hour.
-            assert_eq!(card.due_date - NOW_MS, HOUR_MS);
+            assert_eq!(card.due_date.unwrap() - NOW_MS, HOUR_MS);
         }
 
         #[test]
         fn first_review_does_not_accept_easy_or_hard() {
-            let card = CardState::new(NOW_MS);
+            let card = CardState::default();
             assert_eq!(
                 card.process_review(SrsRating::Easy, NOW_MS).unwrap_err(),
                 ReviewError::RatingNotOffered
