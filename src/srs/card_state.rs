@@ -159,7 +159,7 @@ impl CardState {
     ///
     /// # Errors
     ///
-    /// [`ReviewError::Fsrs`] when the SM-2 values give a stability or difficulty
+    /// [`ReviewError::FsrsInvalidInput`] when the SM-2 values give a stability or difficulty
     /// that is not a finite number.
     pub fn convert_sm2_to_fsrs(&self) -> Result<CardState, ReviewError> {
         let sm2 = match self.srs_state {
@@ -200,7 +200,7 @@ impl CardState {
     /// [`ReviewError::RatingNotOffered`] for Hard or Easy on a
     /// [`SrsStatus::New`] card, which offers only Again and Good.
     ///
-    /// [`ReviewError::Fsrs`] when FSRS computes a stability or difficulty that is
+    /// [`ReviewError::FsrsInvalidInput`] when FSRS computes a stability or difficulty that is
     /// not a finite number, for example from a card loaded with invalid values.
     pub fn process_review(&self, rating: SrsRating, now_ms: i64) -> Result<CardState, ReviewError> {
         // lingua_srs: a card seen for the first time has nothing to judge Hard
