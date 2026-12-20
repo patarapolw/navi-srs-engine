@@ -4,7 +4,6 @@
 
 import uniffi.navi_srs.CardSrsState
 import uniffi.navi_srs.CardState
-import uniffi.navi_srs.FsrsException
 import uniffi.navi_srs.MemoryState
 import uniffi.navi_srs.ReviewException
 import uniffi.navi_srs.Sm2State
@@ -14,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 private const val HOUR_MS = 60L * 60 * 1000
 private const val DAY_MS = 24 * HOUR_MS
@@ -102,16 +102,41 @@ class CardStateTest {
     }
 
     @Test
-    fun fsrsCardWithInvalidStateThrowsFsrsError() {
+    fun stateAccessorsReadAndReplaceTheSrsState() {
+        val card = newCard()
+        assertEquals(Sm2State(0u, 0u, 2.5f), card.sm2State())
+        assertNull(card.fsrsState())
+
+        val fsrs = card.withFsrsState(MemoryState(stability = 3f, difficulty = 5f))
+        assertEquals(MemoryState(3f, 5f), fsrs.fsrsState())
+        assertNull(fsrs.sm2State())
+        // withFsrsState returns a new card and leaves this one on SM-2.
+        assertEquals(Sm2State(0u, 0u, 2.5f), card.sm2State())
+
+        val sm2 = fsrs.withSm2State(Sm2State(6u, 2u, 2.5f))
+        assertEquals(Sm2State(6u, 2u, 2.5f), sm2.sm2State())
+    }
+
+    @Test
+    fun convertLeavesTheSm2CardUnchanged() {
+        val card = newCard()
+
+        val converted = card.convertSm2ToFsrs()
+
+        assertIs<CardSrsState.Fsrs>(converted.srsState)
+        assertEquals(newCard(), card)
+    }
+
+    @Test
+    fun fsrsCardWithInvalidStateThrowsFsrsInvalidInput() {
         val card = newCard().copy(
             srsState = CardSrsState.Fsrs(MemoryState(stability = Float.NaN, difficulty = 5f)),
             status = SrsStatus.REVIEW,
             lastReviewed = 0L,
         )
 
-        val error = assertFailsWith<ReviewException.Fsrs> {
+        assertFailsWith<ReviewException.FsrsInvalidInput> {
             card.processReview(SrsRating.GOOD, NOW_MS)
         }
-        assertIs<FsrsException.InvalidInput>(error.v1)
     }
 }
