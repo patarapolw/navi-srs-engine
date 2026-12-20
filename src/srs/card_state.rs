@@ -117,7 +117,41 @@ impl Default for CardState {
 
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 #[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
+pub fn new_card() -> CardState {
+    CardState::default()
+}
+
+#[cfg_attr(feature = "uniffi", uniffi::export)]
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 impl CardState {
+    pub fn sm2_state(&self) -> Option<SM2State> {
+        match self.srs_state {
+            CardSRSState::SM2(state) => Some(state),
+            _ => None,
+        }
+    }
+
+    pub fn fsrs_state(&self) -> Option<fsrs::MemoryState> {
+        match self.srs_state {
+            CardSRSState::FSRS(state) => Some(state),
+            _ => None,
+        }
+    }
+
+    pub fn with_sm2_state(&self, state: SM2State) -> CardState {
+        CardState {
+            srs_state: CardSRSState::SM2(state),
+            ..self.clone()
+        }
+    }
+
+    pub fn with_fsrs_state(&self, state: fsrs::MemoryState) -> CardState {
+        CardState {
+            srs_state: CardSRSState::FSRS(state),
+            ..self.clone()
+        }
+    }
+
     /// Converts a card saved by the earlier SM-2 engine. Stability and difficulty
     /// are estimated from its interval and ease, as fsrs-rs
     /// `memory_state_from_sm2` does, assuming the SM-2 schedule kept recall at

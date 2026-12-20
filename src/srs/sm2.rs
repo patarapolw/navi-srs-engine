@@ -18,6 +18,7 @@ pub(super) const MIN_EASE_FACTOR: f32 = 1.3;
 ///
 /// Times are UTC epoch milliseconds.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SM2State {
     /// The interval in days that the next review grows from.

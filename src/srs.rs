@@ -5,6 +5,8 @@ mod sm2;
 
 pub use card_state::*;
 pub use error::*;
+pub use fsrs::{FSRSError, MemoryState};
+pub use sm2::SM2State;
 
 /// How well the learner remembered a card, from worst to best.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]

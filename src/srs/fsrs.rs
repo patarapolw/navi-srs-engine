@@ -8,6 +8,7 @@
 ///
 /// Adapted from fsrs-rs `src/inference.rs`.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MemoryState {
     /// The stability of the memory state.
