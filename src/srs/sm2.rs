@@ -1,3 +1,10 @@
+// Algorithm SM-2 as P. A. Wozniak described it in "Application of a computer to improve the
+// results obtained in working with the SuperMemo method" (1990):
+// https://super-memory.org/english/ol/sm2.htm
+// Written from that description, not copied from SuperMemo code. Where lingua_srs or Anki's
+// default settings change SM-2, the comment at that line says so. Only Anki's setting values
+// are used, no Anki code.
+
 use crate::DEFAULT_EASE_FACTOR;
 
 /// The lowest ease factor a card can reach: failing a card never lowers its
