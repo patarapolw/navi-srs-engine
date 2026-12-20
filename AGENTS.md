@@ -14,7 +14,7 @@ wasm-bindgen (JavaScript).
 
 - The engine started from lingua_srs's Dart engine. lingua_srs is a reference, not a source to
   match, and may or may not use the engine later.
-- It keeps the general idea: SM-2 style reviews, new-card limits, queue order. Code, names and
+- It keeps the general idea: SRS style reviews, new-card limits, queue order. Code, names and
   behavior may differ.
 - Field names, JSON included, need not match lingua_srs's.
 - No golden tests against lingua_srs fixtures. The owner vets each test's expected behavior;
@@ -99,6 +99,10 @@ run that binding's test too, and say which you could not run.
 
 On a branch, the binding tests may fall behind changes to exported functions and types. Update
 them and run all three just before opening the pull request, not after each commit.
+
+Each `bindings-tests/*/README.md` shows what that language gets from the engine. Update it along
+with the binding test when an exported function or type changes. If one outgrows a README,
+propose moving it to `docs/bindings/`.
 
 ## Working agreements
 

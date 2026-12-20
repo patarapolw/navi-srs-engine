@@ -32,8 +32,11 @@ val generateBindings = tasks.register<Exec>("generateBindings") {
     description = "Generates the Kotlin bindings from the built library."
     dependsOn(buildLibrary)
     workingDir = repoRoot
-    outputs.dir(generatedDir)
     val library = libraryDir.resolve(System.mapLibraryName("navi_srs_uniffi"))
+    // The library is the input: without it, Gradle would count the task up to
+    // date and keep Kotlin generated from an older engine.
+    inputs.file(library)
+    outputs.dir(generatedDir)
     commandLine(
         "cargo", "run", "-p", "navi-srs-uniffi", "--bin", "uniffi-bindgen", "--",
         "generate", "--no-format", "--library", library.path,
