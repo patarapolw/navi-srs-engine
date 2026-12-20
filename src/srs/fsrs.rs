@@ -183,7 +183,7 @@ fn validate_state(state: MemoryState) -> Result<MemoryState, FSRSError> {
 //
 // Adapted from fsrs-rs `src/inference.rs`.
 impl FSRS {
-    /// Like [`Self::next_states`], but accepts fractional elapsed days.
+    /// Like [`Self::next_states_inner`], but accepts fractional elapsed days.
     pub fn next_states_with_elapsed_days(
         &self,
         current_memory_state: Option<MemoryState>,

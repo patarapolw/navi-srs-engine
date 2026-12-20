@@ -16,7 +16,7 @@ const DAY_MS: i64 = 24 * HOUR_MS;
 const AGAIN_DELAY_MS: i64 = HOUR_MS;
 /// How soon a card rated Hard comes back.
 // lingua_srs (#44): 12 hours, whatever the interval.
-const HARD_DELAY_MS: i64 = 12 * HOUR_MS;
+pub(super) const HARD_DELAY_MS: i64 = 12 * HOUR_MS;
 
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[derive(Debug, Clone, Copy, PartialEq)]

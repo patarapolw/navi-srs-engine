@@ -14,7 +14,7 @@ use crate::DEFAULT_EASE_FACTOR;
 pub(super) const MIN_EASE_FACTOR: f32 = 1.3;
 
 /// A card's state from the earlier SM-2 engine, which lingua_srs uses, kept
-/// so apps can convert saved cards with [`crate::sm2_to_card_state`].
+/// so apps can convert saved cards with [`crate::srs::CardState::convert_sm2_to_fsrs`].
 ///
 /// Times are UTC epoch milliseconds.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
@@ -47,7 +47,7 @@ impl Default for SM2State {
 
 impl SM2State {
     /// The hidden interval in days that a Hard review gives the card. It is not
-    /// shown (Hard always comes back in [`HARD_DELAY_MS`]) but it is what the
+    /// shown (Hard always comes back in [`super::card_state::HARD_DELAY_MS`]) but it is what the
     /// next review grows from. It is shorter than [`Self::good_interval`]
     /// whenever possible: it can only equal it when Good is 1 day.
     pub(super) fn hard_interval(&self) -> u32 {
