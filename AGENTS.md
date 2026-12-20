@@ -100,6 +100,10 @@ run that binding's test too, and say which you could not run.
 On a branch, the binding tests may fall behind changes to exported functions and types. Update
 them and run all three just before opening the pull request, not after each commit.
 
+Each `bindings-tests/*/README.md` shows what that language gets from the engine. Update it along
+with the binding test when an exported function or type changes. If one outgrows a README,
+propose moving it to `docs/bindings/`.
+
 ## Working agreements
 
 - Ask before big or irreversible changes: adding dependencies, changing exported signatures,
