@@ -46,6 +46,15 @@ impl Default for SM2State {
     }
 }
 
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
+impl SM2State {
+    /// SM2 state for items never studied.
+    #[cfg_attr(feature = "wasm", wasm_bindgen(constructor))]
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
 impl SM2State {
     /// The hidden interval in days that a Hard review gives the card. It is not
     /// shown (Hard always comes back in [`super::card_state::HARD_DELAY_MS`]) but it is what the

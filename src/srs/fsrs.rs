@@ -28,6 +28,15 @@ impl Default for MemoryState {
     }
 }
 
+#[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
+impl MemoryState {
+    /// Initial state for FSRS.
+    #[cfg_attr(feature = "wasm", wasm_bindgen(constructor))]
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+
 /// Represents an error that can occur during FSRS operations.
 ///
 /// Adapted from fsrs-rs `src/error.rs`.

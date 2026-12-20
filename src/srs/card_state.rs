@@ -115,10 +115,13 @@ impl Default for CardState {
     }
 }
 
-#[cfg_attr(feature = "uniffi", uniffi::export)]
 #[cfg_attr(feature = "wasm", wasm_bindgen::prelude::wasm_bindgen)]
-pub fn new_card() -> CardState {
-    CardState::default()
+impl CardState {
+    /// Card never studied.
+    #[cfg_attr(feature = "wasm", wasm_bindgen(constructor))]
+    pub fn new() -> Self {
+        Self::default()
+    }
 }
 
 #[cfg_attr(feature = "uniffi", uniffi::export)]
