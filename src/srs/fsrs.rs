@@ -83,7 +83,7 @@ pub static FSRS6_DEFAULT_PARAMETERS: [f32; 21] = [
 ///
 /// Adapted from fsrs-rs `src/model.rs`.
 #[expect(clippy::upper_case_acronyms, reason = "the name fsrs-rs uses")]
-pub struct FSRS {}
+pub(crate) struct FSRS {}
 
 impl FSRS {
     #[inline]
