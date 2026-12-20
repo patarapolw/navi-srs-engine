@@ -186,10 +186,12 @@ impl CardState {
     /// Reviews the card with `rating` at `now_ms` and returns the reviewed card.
     /// The card it is called on is unchanged.
     ///
-    /// FSRS-6 updates [`Self::srs_state`] for every rating, from the time
-    /// since [`Self::last_reviewed`]. Good and Easy are due after FSRS's interval
-    /// for [`DESIRED_RETENTION`]. Again and Hard keep fixed delays: Again in
-    /// 1 hour, Hard in 12 hours.
+    /// A card on SM-2, the default, follows lingua_srs's SM-2 rules. A card
+    /// moved to FSRS-6 with [`Self::convert_sm2_to_fsrs`] updates
+    /// [`Self::srs_state`] for every rating, from the time since
+    /// [`Self::last_reviewed`], and Good and Easy are due after FSRS's interval
+    /// for [`DESIRED_RETENTION`]. Both keep fixed delays for Again (1 hour) and
+    /// Hard (12 hours).
     ///
     /// Again on a card that is still relearning brings it back in 1 hour as
     /// usual, but counts no new lapse: a lapse belongs to forgetting a learned
@@ -442,8 +444,7 @@ mod tests {
 
             let card = card.process_review(SrsRating::Good, NOW_MS).unwrap();
 
-            // FSRS-6's first Good: stability w[2] = 2.3065 days, and at 0.9 retention
-            // the interval equals the stability.
+            // SM-2 (1990): the first interval is 1 day, I(1) = 1.
             approx_assert_eq(
                 (card.due_date.unwrap() - NOW_MS) as f64 / DAY_MS as f64,
                 1.0,

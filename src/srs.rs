@@ -23,21 +23,41 @@ pub enum SrsRating {
     /// session count none. A repeated card leaves the session once answered
     /// Good (Hard and Easy are disabled), except the last one left, which is
     /// not repeated so that the session can end.
+    ///
+    /// SM-2: a card that had been learned also loses ease; repeats in the same
+    /// session take none.
+    ///
+    /// FSRS: the card's stability and difficulty update from the time since
+    /// its last review.
     Again,
     /// Remembered it with difficulty.
     ///
-    /// Due again in 12 hours, whatever FSRS would give; FSRS still updates the
-    /// card's stability and difficulty. Not offered on a New card.
+    /// Due again in 12 hours, whatever the algorithm would give. Not offered
+    /// on a New card.
+    ///
+    /// SM-2: the card loses some ease. The hidden interval the next review
+    /// grows from becomes about 1.2 times the last one, shorter than Good's.
+    ///
+    /// FSRS: the card's stability and difficulty still update.
     Hard,
     /// Remembered it.
     ///
-    /// Due when FSRS predicts recall will drop to [`DESIRED_RETENTION`]. At 0.9
-    /// that is the card's new stability in days: about 2.3 days for a New card.
+    /// SM-2: the interval grows: 1 day, then 6 days, then about the last
+    /// interval times the ease factor.
+    ///
+    /// FSRS: due when recall is predicted to drop to [`DESIRED_RETENTION`]. At
+    /// 0.9 that is the card's new stability in days: about 2.3 days for a New
+    /// card.
     Good,
     /// Remembered it without effort.
     ///
-    /// Due later than Good: FSRS's Easy interval, but at least a day longer than
-    /// Good and at least 2 days. Not offered on a New card.
+    /// Due later than Good. Not offered on a New card.
+    ///
+    /// SM-2: 4 days, then 10 days, then about 1.3 times what Good would give,
+    /// and the card gains ease.
+    ///
+    /// FSRS: its Easy interval, but at least a day longer than Good and at
+    /// least 2 days.
     Easy,
 }
 
