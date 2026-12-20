@@ -97,8 +97,13 @@ Before finishing a change, run `cargo fmt --check`, the nightly line-width check
 `cargo build -p navi-srs-wasm --target wasm32-unknown-unknown`. If a change touches a binding,
 run that binding's test too, and say which you could not run.
 
-On a branch, the binding tests may fall behind changes to exported functions and types. Update
-them and run all three just before opening the pull request, not after each commit.
+On a branch, the binding tests may fall behind changes to exported functions and types. While
+they do, open the pull request as a draft. Update them and run all three before marking it ready
+for review, not after each commit.
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the engine checks above on every
+push, with warnings as errors. It runs the three binding tests on main and on pull requests that
+are not drafts, so marking a pull request ready for review runs them.
 
 Each `bindings-tests/*/README.md` shows what that language gets from the engine. Update it along
 with the binding test when an exported function or type changes. If one outgrows a README,
